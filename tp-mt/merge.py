@@ -27,7 +27,8 @@ def main():
     with open(os.path.join(out, "tp_vocab.json"), "w") as f:
         # glyph_id -> token id, so the iOS app can feed CNN output straight into the LLM
         json.dump({"tp_offset": tp.tp_offset, "words": tp.words, "cartouche_open": tp.cart_open_id,
-                   "cartouche_close": tp.cart_close_id, "align_layers": align_layers}, f, indent=1)
+                   "cartouche_close": tp.cart_close_id, "align_layers": align_layers,
+                   "system": encoder.system}, f, indent=1)
     print(f"saved {out}")
 
 

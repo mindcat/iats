@@ -16,8 +16,10 @@ sys.path.insert(0, TP_DATASET)
 
 from tp_tokenizer import TokiPonaTokenizer  # noqa: E402
 
-SYSTEM = "You are ilo ante toki, a careful translator between toki pona, English, and Chinese."
-LANG = {"tok": "toki pona", "en": "English", "zh": "Chinese"}
+SYSTEM = "You are ilo ante toki, a careful translator between toki pona and English."
+# v1 runs were trained with this prompt; eval_mt.load_run falls back to it when run.json has no "system"
+SYSTEM_V1 = "You are ilo ante toki, a careful translator between toki pona, English, and Chinese."
+LANG = {"tok": "toki pona", "en": "English"}
 
 # the first phrasing of each task is the canonical one used at evaluation time
 TRANSLATE = [
@@ -31,7 +33,6 @@ CONTINUE = [
 ]
 DEFINE = {
     "en": ['What does the toki pona word "{word}" mean?', 'Define the toki pona word "{word}".'],
-    "zh": ['道本语（toki pona）单词"{word}"是什么意思？'],
 }
 REVERSE_DEFINE = 'How do you say "{gloss}" in toki pona, using a single word?'
 
@@ -52,7 +53,7 @@ def example(prompt, text, assistant, task, tp_user=False, tp_assistant=False):
             "tp_user": tp_user, "tp_assistant": tp_assistant}
 
 
-def build_examples(split="train", seed=0, max_zh_silver=40000, max_mono=40000, dict_repeat=4):
+def build_examples(split="train", seed=0, max_mono=40000, dict_repeat=4):
     """Returns a list of chat examples; toki pona spans are marked later by the tokenizer."""
     rng = random.Random(seed)
     parallel = [r for r in load_jsonl("parallel.jsonl") if r["split"] == split]
@@ -61,18 +62,10 @@ def build_examples(split="train", seed=0, max_zh_silver=40000, max_mono=40000, d
     def variant():
         return 0 if rng.random() < 0.7 else rng.randrange(1, len(TRANSLATE))
 
-    zh_silver = 0
     for r in parallel:
         if r["en"]:
             out.append(example(translate_prompt("tok", "en", variant()), r["tok"], r["en"], "tok-en", tp_user=True))
             out.append(example(translate_prompt("en", "tok", variant()), r["en"], r["tok"], "en-tok", tp_assistant=True))
-        if r["zh"]:
-            if r["zh_quality"] != "gold":
-                zh_silver += 1
-                if zh_silver > max_zh_silver:
-                    continue
-            out.append(example(translate_prompt("tok", "zh", variant()), r["tok"], r["zh"], "tok-zh", tp_user=True))
-            out.append(example(translate_prompt("zh", "tok", variant()), r["zh"], r["tok"], "zh-tok", tp_assistant=True))
 
     if split == "train":
         mono = [m for m in load_jsonl("mono.jsonl") if m["n_words"] >= 12 and m["source"] != "tatoeba"]
@@ -88,8 +81,6 @@ def build_examples(split="train", seed=0, max_zh_silver=40000, max_mono=40000, d
             for _ in range(dict_repeat):
                 if d["en"]:
                     out.append(example(rng.choice(DEFINE["en"]).replace("{word}", "{text}"), d["word"], d["en"], "define-en"))
-                if d["zh"]:
-                    out.append(example(DEFINE["zh"][0].replace("{word}", "{text}"), d["word"], d["zh"], "define-zh"))
             for gloss, weight in d["ku_en"].items():
                 if weight >= 60 and d["usage"] in ("core", "common"):
                     out.append(example(REVERSE_DEFINE.replace("{gloss}", "{text}"), gloss, d["word"], "reverse-define",
@@ -102,8 +93,9 @@ def build_examples(split="train", seed=0, max_zh_silver=40000, max_mono=40000, d
 class ChatEncoder:
     """Turns examples into (input_ids, labels) with loss only on the assistant turn."""
 
-    def __init__(self, base_tokenizer, max_len=384):
+    def __init__(self, base_tokenizer, max_len=384, system=SYSTEM):
         self.tp = TokiPonaTokenizer(base_tokenizer)
+        self.system = system
         self.tok = base_tokenizer
         self.max_len = max_len
         self.has_system = "system" in (base_tokenizer.chat_template or "")
@@ -112,7 +104,7 @@ class ChatEncoder:
                                                          if t in vocab}
 
     def messages(self, user, assistant=None):
-        msgs = [{"role": "system", "content": SYSTEM}] if self.has_system else []
+        msgs = [{"role": "system", "content": self.system}] if self.has_system else []
         msgs.append({"role": "user", "content": user})
         if assistant is not None:
             msgs.append({"role": "assistant", "content": assistant})
@@ -122,8 +114,31 @@ class ChatEncoder:
         out = self.tok.apply_chat_template(msgs, tokenize=True, add_generation_prompt=gen_prompt)
         return list(out["input_ids"]) if isinstance(out, dict) or hasattr(out, "keys") else list(out)
 
+    def mark_lines(self, text):
+        """tp.mark drops whitespace; keep line breaks, which separate the sentences of a window."""
+        return "\n".join(self.tp.mark(line) for line in text.split("\n"))
+
+    def decode_tok(self, ids):
+        """Inverse of mark_lines for generated ids: decode toki pona line by line."""
+        lines, cur = [], []
+        for t in ids:
+            piece = self.tok.decode([t])
+            if "\n" not in piece:
+                cur.append(t)
+                continue
+            # BPE merges punctuation with the newline (".\n"): keep what precedes and follows it
+            head, *_, tail = piece.split("\n")
+            cur += self.tok(head, add_special_tokens=False)["input_ids"] if head.strip() else []
+            lines.append(cur)
+            cur = self.tok(tail, add_special_tokens=False)["input_ids"] if tail.strip() else []
+        lines.append(cur)
+        return "\n".join(self.tp.decode(line) for line in lines if line).strip()
+
     def user_text(self, ex):
-        text = self.tp.mark(ex["text"]) if ex["tp_user"] else ex["text"]
+        if "parts" in ex:
+            # context-window examples: [(text, is_toki_pona), ...] already in order
+            return "".join(self.mark_lines(t) if is_tp else t for t, is_tp in ex["parts"])
+        text = self.mark_lines(ex["text"]) if ex["tp_user"] else ex["text"]
         return ex["prompt"].replace("{text}", text)
 
     def prompt_ids(self, user_marked):
@@ -131,7 +146,7 @@ class ChatEncoder:
 
     def encode(self, ex):
         user = self.user_text(ex)
-        assistant = self.tp.mark(ex["assistant"]) if ex["tp_assistant"] else ex["assistant"]
+        assistant = self.mark_lines(ex["assistant"]) if ex["tp_assistant"] else ex["assistant"]
         prompt = self.prompt_ids(user)
         full = self._ids(self.messages(user, assistant), gen_prompt=False)
         if full[:len(prompt)] != prompt:

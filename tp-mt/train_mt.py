@@ -166,7 +166,8 @@ def save(model, tp, args, out, extra):
         model.save_pretrained(os.path.join(out, "adapter"))
     tp.base.save_pretrained(os.path.join(out, "tokenizer"))
     with open(os.path.join(out, "run.json"), "w") as f:
-        json.dump({"args": vars(args), "tp_offset": tp.tp_offset, "n_tp": len(tp.words), **extra}, f, indent=1)
+        json.dump({"args": vars(args), "system": mt_data.SYSTEM, "tp_offset": tp.tp_offset, "n_tp": len(tp.words),
+                   **extra}, f, indent=1)
 
 
 # ------------------------------------------------------------------ main
@@ -191,6 +192,9 @@ def main():
     ap.add_argument("--align-lambda", type=float, default=0.0, help="guided alignment loss weight (plan: 0.1)")
     ap.add_argument("--align-layer", type=float, default=0.7, help="supervised layer as a fraction of depth")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--data", default="", help="cache/<data>/{train,dev}.jsonl from build_v2.py instead of mt_data")
+    ap.add_argument("--init-run", default="", help="continue from a run's LoRA adapter and <tp:*> rows "
+                                                     "(use with --stage1-steps 0)")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -213,10 +217,13 @@ def main():
     os.makedirs(cache, exist_ok=True)
     tag = args.model.replace("/", "__")
     links = load_links() if args.align_lambda else None
-    train_rows = encode_all(encoder, mt_data.build_examples("train", seed=args.seed),
-                            os.path.join(cache, f"{tag}.train{'.align' if links else ''}.pt"), links)
-    dev_rows = encode_all(encoder, mt_data.build_examples("dev", seed=args.seed),
-                          os.path.join(cache, f"{tag}.dev.pt"))
+    if args.data:
+        load = lambda split: [json.loads(line) for line in open(os.path.join(cache, args.data, f"{split}.jsonl"))]  # noqa: E731
+        train_ex, dev_ex, tag = load("train"), load("dev"), f"{tag}.{args.data}.L{args.max_len}"
+    else:
+        train_ex, dev_ex = mt_data.build_examples("train", seed=args.seed), mt_data.build_examples("dev", seed=args.seed)
+    train_rows = encode_all(encoder, train_ex, os.path.join(cache, f"{tag}.train{'.align' if links else ''}.pt"), links)
+    dev_rows = encode_all(encoder, dev_ex, os.path.join(cache, f"{tag}.dev.pt"))
     if args.max_examples:
         train_rows = rng.sample(train_rows, min(args.max_examples, len(train_rows)))
     n_tokens = sum(len(r["input_ids"]) for r in train_rows)
@@ -231,7 +238,13 @@ def main():
         model.resize_token_embeddings(len(tok), mean_resizing=False)
     new_ids = tp.tp_ids + [tp.cart_open_id, tp.cart_close_id]
     refined = False
-    if not args.no_warm_start:
+    if args.init_run:
+        rows = torch.load(os.path.join(args.init_run, "tp_rows.pt"))
+        with torch.no_grad():
+            model.get_input_embeddings().weight[rows["ids"]] = rows["embed"].to(device, model.dtype)
+            if "lm_head" in rows:
+                model.get_output_embeddings().weight[rows["ids"]] = rows["lm_head"].to(device, model.dtype)
+    elif not args.no_warm_start:
         refined = warm_start(model, tp, extra_ids=[(tp.cart_open_id, ' "'), (tp.cart_close_id, '"')])
     log({"warm_start": not args.no_warm_start, "w2v_ridge_refined": refined})
 
@@ -250,8 +263,12 @@ def main():
     run_stage("embed", model, [{"params": emb_params, "lr": args.emb_lr_stage1}], train_rows, dev_rows,
               args, args.stage1_steps, pad_id, device, rng, log)
 
-    model = get_peft_model(model, LoraConfig(r=args.lora_r, lora_alpha=2 * args.lora_r, lora_dropout=0.05,
-                                             target_modules=LORA_TARGETS, task_type="CAUSAL_LM"))
+    if args.init_run:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, os.path.join(args.init_run, "adapter"), is_trainable=True)
+    else:
+        model = get_peft_model(model, LoraConfig(r=args.lora_r, lora_alpha=2 * args.lora_r, lora_dropout=0.05,
+                                                 target_modules=LORA_TARGETS, task_type="CAUSAL_LM"))
     for p in emb_params:
         p.requires_grad_(True)
     lora_params = [p for n, p in model.named_parameters() if "lora_" in n]

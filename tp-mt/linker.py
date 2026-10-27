@@ -68,8 +68,8 @@ def align_pair(wrapper, encoder, src_lang, tgt_lang, src_text, hyp_text):
     """Word-level alignment matrix (target words x source words) for one translated pair."""
     tok = encoder.tok
     prompt = mt_data.translate_prompt(src_lang, tgt_lang)
-    payload = encoder.tp.mark(src_text) if src_lang == "tok" else src_text
-    target = encoder.tp.mark(hyp_text) if tgt_lang == "tok" else hyp_text
+    payload = encoder.mark_lines(src_text) if src_lang == "tok" else src_text
+    target = encoder.mark_lines(hyp_text) if tgt_lang == "tok" else hyp_text
     msgs = encoder.messages(prompt.replace("{text}", payload), target)
     rendered = tok.apply_chat_template(msgs, tokenize=False)
     enc = tok(rendered, return_offsets_mapping=True, add_special_tokens=False)

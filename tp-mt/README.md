@@ -25,6 +25,36 @@ uv run python merge.py runs/<run>                # standalone HF checkpoint; lin
 cd ../torch-ios-conv && uv run python export_llm.py ../tp-mt/runs/<run>/merged   # CoreML, int4, stateful
 ```
 
+## v2: literature, names, context (`../agent_execution_plan_mt_v2.md`)
+
+toki pona <-> English only (Chinese dropped).
+
+```
+# data sources: ../tp-dataset/literature/README.md; names: ../tp-dataset/names/
+uv run python ../tp-dataset/names/tokiponize.py fit      # rule-based name transliteration + scorer
+uv run python ../tp-dataset/names/synth.py               # synthetic name pairs
+uv run python build_v2.py --out v2c --lit-passes 6 --parallel-rows 0 --ctx-single   # cache/v2c/{train,dev,test_lit,test_sense}.jsonl
+uv run python train_mt.py --model Qwen/Qwen2.5-1.5B-Instruct --out runs/v2c-1.5b-align --data v2c \
+    --max-len 1024 --epochs 3 --align-lambda 0.1 --grad-ckpt
+uv run python eval_v2.py runs/v2c-1.5b-align             # tatoeba / test_lit (plain, ctx, ctx+names) / names / sense
+uv run python compare_v2.py > runs/comparison_v2.md      # all runs' eval_v2.json
+
+uv run python bt.py --run runs/v2-0.5b-align             # back-translation of lipu tenpo etc. -> cache/v2/bt.jsonl
+uv run python build_v2.py --ft                           # cache/v2ft: bt + lipu Kemeka + replay
+uv run python train_mt.py --model Qwen/Qwen2.5-0.5B-Instruct --out runs/v2ft-0.5b-align --data v2ft \
+    --init-run runs/v2-0.5b-align --stage1-steps 0 --epochs 1 --lr 1e-4 --max-len 1024 --align-lambda 0.1 --grad-ckpt
+```
+
+Prompt format for context windows: `build_v2.window_example`. Sentences of a window go one per
+line. "Names:" lines are `English = toki pona`, and "Context (already translated):" carries the
+previous source and target lines. `names_post.py` builds a document glossary (English side) and
+enforces one spelling per name after generation.
+
+Shipped: `runs/v2c-1.5b-align/merged` (the `demo.py` default). chrF++ on held-out literature: tok→en 25.6,
+en→tok 43.3 (v1 1.5B: 21.8 / 40.3). Tatoeba: 45.1 / 65.4. Unknown names are copied 91% of the time,
+and glossary names are used verbatim 99% / 95% of the time. Back-translation fine-tunes
+(`v2ft`, `v2cft`) did not help. All runs are compared in the plan's section 10.
+
 ## design
 
 - **tokenizer** (`../tp-dataset/tp_tokenizer.py`): every `typst.toml` word is one added token,

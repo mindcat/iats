@@ -43,12 +43,12 @@ def example_alignment(encoder, ex, links, ids):
         return None
     tok = encoder.tok
     user = encoder.user_text(ex)
-    target = encoder.tp.mark(ex["assistant"]) if ex["tp_assistant"] else ex["assistant"]
+    target = encoder.mark_lines(ex["assistant"]) if ex["tp_assistant"] else ex["assistant"]
     rendered = tok.apply_chat_template(encoder.messages(user, target), tokenize=False)
     enc = tok(rendered, add_special_tokens=False, return_offsets_mapping=True)
     if enc["input_ids"][:len(ids)] != ids[:len(enc["input_ids"])]:
         return None
-    payload = encoder.tp.mark(ex["text"]) if ex["tp_user"] else ex["text"]
+    payload = encoder.mark_lines(ex["text"]) if ex["tp_user"] else ex["text"]
     src_base = rendered.index(payload, rendered.index(ex["prompt"].split("{text}")[0]))
     tgt_base = rendered.rindex(target)
     src_words, tgt_words = char_words(payload), char_words(target)

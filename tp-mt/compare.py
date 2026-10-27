@@ -43,6 +43,8 @@ def main():
             samples = json.load(f)["samples"]
         for key, rows in samples.items():
             src, tgt = key.split("-")
+            if "zh" in (src, tgt):
+                continue  # v1 evals still carry zh directions
             tok_side = [r["src"] if src == "tok" else r["ref"] for r in rows]
             post = [r for r, t in zip(rows, tok_side) if first.get(norm(t), "0000") > CUTOFF]
             for subset, rs in (("all", rows), ("post2023", post)):

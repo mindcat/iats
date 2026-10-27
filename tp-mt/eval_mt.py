@@ -1,6 +1,6 @@
 """Evaluates a train_mt.py run on the held-out gold test split.
 
-Directions: tok->en, en->tok (gold English), tok->zh, zh->tok (gold Chinese).
+Directions: tok->en, en->tok (gold English).
 Writes hypotheses and BLEU / chrF++ to <run>/eval.json.
 
     uv run python eval_mt.py runs/qwen2.5-0.5b
@@ -18,14 +18,14 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 import mt_data
 from grammar import grammatical_rate
 
-DIRECTIONS = [("tok", "en"), ("en", "tok"), ("tok", "zh"), ("zh", "tok")]
+DIRECTIONS = [("tok", "en"), ("en", "tok")]
 
 
 def load_run(run_dir, device="cuda"):
     with open(os.path.join(run_dir, "run.json")) as f:
         run = json.load(f)
     tok = AutoTokenizer.from_pretrained(run["args"]["model"])
-    encoder = mt_data.ChatEncoder(tok)
+    encoder = mt_data.ChatEncoder(tok, system=run.get("system", mt_data.SYSTEM_V1))
     model = AutoModelForCausalLM.from_pretrained(run["args"]["model"], dtype=torch.bfloat16).to(device)
     if len(tok) > model.get_input_embeddings().weight.shape[0]:
         model.resize_token_embeddings(len(tok), mean_resizing=False)
@@ -43,33 +43,43 @@ def load_run(run_dir, device="cuda"):
 
 @torch.no_grad()
 def translate(model, encoder, src, tgt, texts, batch_size=48, max_new_tokens=192):
+    prompt = mt_data.translate_prompt(src, tgt)
+    exs = [{"prompt": prompt, "text": t, "tp_user": src == "tok"} for t in texts]
+    return generate(model, encoder, exs, tgt == "tok", batch_size, max_new_tokens)
+
+
+@torch.no_grad()
+def generate(model, encoder, exs, tgt_is_tok, batch_size=48, max_new_tokens=192):
+    """Greedy decoding of chat examples (plain or context-window "parts"), sorted by length."""
     tok = encoder.tok
     tok.padding_side = "left"
     pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
-    prompt = mt_data.translate_prompt(src, tgt)
-    out = []
-    order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+    prompts = [encoder.prompt_ids(encoder.user_text(ex)) for ex in exs]
+    prompt_overhead = len(encoder.prompt_ids(""))
+    # English output must not contain <tp:*> / cartouche tokens
+    tp_only = encoder.tp.tp_ids + [encoder.tp.cart_open_id, encoder.tp.cart_close_id]
+    order = sorted(range(len(exs)), key=lambda i: len(prompts[i]))
     results = {}
     for b in range(0, len(order), batch_size):
         idx = order[b:b + batch_size]
-        prompts = [encoder.prompt_ids(encoder.user_text(
-            {"prompt": prompt, "text": texts[i], "tp_user": src == "tok"})) for i in idx]
-        n = max(map(len, prompts))
-        ids = torch.tensor([[pad] * (n - len(p)) + p for p in prompts], device=model.device)
+        n = max(len(prompts[i]) for i in idx)
+        ids = torch.tensor([[pad] * (n - len(prompts[i])) + prompts[i] for i in idx], device=model.device)
         attn = (torch.arange(n, device=model.device)[None] >= torch.tensor(
-            [n - len(p) for p in prompts], device=model.device)[:, None]).long()
-        gen = model.generate(input_ids=ids, attention_mask=attn, max_new_tokens=max_new_tokens,
-                             do_sample=False, pad_token_id=pad)
+            [n - len(prompts[i]) for i in idx], device=model.device)[:, None]).long()
+        # a translation is rarely more than ~3x its source; the cap stops repetition loops
+        src_len = max(len(prompts[i]) - prompt_overhead for i in idx)
+        cap = min(max_new_tokens, 3 * max(src_len, 8) + 24)
+        gen = model.generate(input_ids=ids, attention_mask=attn, max_new_tokens=cap, do_sample=False,
+                             pad_token_id=pad, suppress_tokens=None if tgt_is_tok else tp_only)
         for i, row in zip(idx, gen[:, n:].tolist()):
             stop = [k for k, t in enumerate(row) if t in encoder.stop_ids]
             row = row[:stop[0]] if stop else row
-            results[i] = encoder.tp.decode(row) if tgt == "tok" else tok.decode(row, skip_special_tokens=True).strip()
-    return [results[i] for i in range(len(texts))]
+            results[i] = encoder.decode_tok(row) if tgt_is_tok else tok.decode(row, skip_special_tokens=True).strip()
+    return [results[i] for i in range(len(exs))]
 
 
 def score(hyps, refs, tgt):
-    tokenize = "zh" if tgt == "zh" else "13a"
-    bleu = sacrebleu.corpus_bleu(hyps, [refs], tokenize=tokenize)
+    bleu = sacrebleu.corpus_bleu(hyps, [refs])
     chrf = sacrebleu.corpus_chrf(hyps, [refs], word_order=2)
     out = {"bleu": round(bleu.score, 2), "chrf++": round(chrf.score, 2), "n": len(refs)}
     if tgt == "tok":
@@ -80,8 +90,7 @@ def score(hyps, refs, tgt):
 
 def test_pairs(src, tgt):
     rows = [r for r in mt_data.load_jsonl("parallel.jsonl") if r["split"] == "test"]
-    lang = "zh" if "zh" in (src, tgt) else "en"
-    rows = [r for r in rows if r[f"{lang}_quality"] == "gold"]
+    rows = [r for r in rows if r["en_quality"] == "gold"]
     return [r[src] for r in rows], [r[tgt] for r in rows]
 
 
