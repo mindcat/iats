@@ -420,3 +420,10 @@ tp-mt/cache/
 tp-mt/runs_*.log
 tp-mt/grammar/node_modules/
 tp-mt/grammar/nasin.cjs
+
+# discord export (anonymized, but ~750MB of media; rebuild data/ with discord/build_dataset.py)
+discord/raw/
+# discord training data is tracked; challenge images stay local (user photos, ~470MB)
+!discord/data/*.jsonl
+!discord/data/coverage.json
+!discord/data/COVERAGE.md
