@@ -1,0 +1,1682 @@
+{
+ "1235212153531928597": {
+  "en_label": "Four Victorian men react in alarm as a glowing ball of light enters their room through a window.",
+  "label_suspect": false,
+  "reason": "captions broadly match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1237760941530021888": {
+  "en_label": "The Mona Lisa painting depicts a seated woman looking at the viewer with folded hands.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1239610982288850968": {
+  "en_label": "A large reflective metal sphere reflects the interior of an industrial hangar.",
+  "label_suspect": false,
+  "reason": "captions agree on a large reflective sphere in a big building",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1241436148325290024": {
+  "en_label": "A masked woman holds a long baguette toward a startled baker in a bakery.",
+  "label_suspect": false,
+  "reason": "captions match the bakery threat",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1242927530772533370": {
+  "en_label": "A black-and-white yin-yang symbol is shown with a small dot in each half.",
+  "label_suspect": false,
+  "reason": "captions match the yin-yang description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1244047299781460009": {
+  "en_label": "The image shows an assembly instruction sheet for a children's play table and chair set.",
+  "label_suspect": false,
+  "reason": "no captions to contradict description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1247953972153548932": {
+  "en_label": "A white duck stands looking up at a bright star in the night sky.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1251235684342169692": {
+  "en_label": "A woman in a silver bodysuit and goggles looks down at an ear of corn.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1254733865910538302": {
+  "en_label": "A black bird is perched on the top rail of a chain-link fence.",
+  "label_suspect": false,
+  "reason": "no captions are provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1255864617230532681": {
+  "en_label": "A puddle of rainwater on a road contains coins and a small plastic bag.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1256969407431835729": {
+  "en_label": "People with laptops sit at desks in front of a large grill-like appliance.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1258065634428850208": {
+  "en_label": "A hand holds a sheet of circular stickers with board-game symbols and text.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1259153530950778900": {
+  "en_label": "A muscular green knight in a flaming helmet sits at a table holding utensils before a tiny hot sauce bottle.",
+  "label_suspect": false,
+  "reason": "no captions to contradict description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1260241854528618516": {
+  "en_label": "A smiling bearded man in a black hat stands beside a white sculpture resembling the toki pona unpa symbol.",
+  "label_suspect": false,
+  "reason": "captions add the unpa shape without contradicting the scene",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1261330115372126308": {
+  "en_label": "A social media post shows photos of a tiny blue mushroom.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1262417947696304220": {
+  "en_label": "A seated passenger on public transit looks down at their legs and backpack, with other passengers' legs visible ahead.",
+  "label_suspect": false,
+  "reason": "captions agree on the transit legs view",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1263508063529467957": {
+  "en_label": "A smiling woman in a black suit points a handgun and dangles a goldfish by its tail.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1264601671749603399": {
+  "en_label": "A white figurine in a wizard hat stands below the caption \"The Tizard of Aus\".",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1265689694956425412": {
+  "en_label": "A store ice cream machine displays a handwritten 'No Ice Cream' note.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1266785145730629673": {
+  "en_label": "A man washes his hair in a shower while a husky dog watches from a stool.",
+  "label_suspect": false,
+  "reason": "no captions to contradict",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1267873041065709719": {
+  "en_label": "A red wall-mounted emergency kit contains a dustpan and brush for broken glass.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1268971590389858444": {
+  "en_label": "A black cat sits in a shaded, leaf-covered wooded area.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1270150438875955292": {
+  "en_label": "A white light beam passes through a triangular prism and splits into a rainbow.",
+  "label_suspect": false,
+  "reason": "No captions to contradict the description.",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1271239129220251823": {
+  "en_label": "A red-haired person in a blue cape leans over a bathroom sink, looking into the mirror.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1272355514805911694": {
+  "en_label": "A traffic light is on fire, billowing thick black smoke upward.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1273655912950927403": {
+  "en_label": "A white shelf displays stacked cube-shaped boxes and small figurines.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1274771773618913283": {
+  "en_label": "A meme shows a rubber duck apart from a group, with a caption about exclusion.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1275860012681400330": {
+  "en_label": "A rescue worker holds a small animal in a gloved hand at a disaster site.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1276949120103219200": {
+  "en_label": "A small square oil painting of a house sits on a paint-splattered artist's table.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1278038982319411253": {
+  "en_label": "A banana rests on the seat of a white folding chair.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1279127267703918705": {
+  "en_label": "A banner with handwritten text is draped over a wire cage full of rocks on a road.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1280257638004686941": {
+  "en_label": "A small dark bird stands on a gray surface, looking downward.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1281357576776319027": {
+  "en_label": "A warning sign on a brick wall depicts a fist punching the wall.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1282449681791586386": {
+  "en_label": "A carved pumpkin with a toothy grin is smoking a large cigarette.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1283537630960685117": {
+  "en_label": "A bearded man in a white suit sits at a table with food and a meme caption.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1284643376469245952": {
+  "en_label": "A man with a bullet bandolier pushes a shopping cart in a store.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1285731815847493682": {
+  "en_label": "A black outline of a rounded square is labeled squircle.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1286654203762315315": {
+  "en_label": "A skeleton model sits at a dining table beside a glass of wine.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1287745116148338708": {
+  "en_label": "A man in a cowboy hat stands at an airport gate looking at a closed gate display.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1288835062753919076": {
+  "en_label": "A collage shows small parrots held next to fruits matching their colors.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1289926693804441601": {
+  "en_label": "An orange tabby cat sits upright and looks directly at the camera.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1291026889573535756": {
+  "en_label": "An illustrated person with heart-shaped glasses makes a peace sign in a mossy forest.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1292134603649318964": {
+  "en_label": "A meme shows a wolf with a watermelon slice on its snout.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1293222677372211283": {
+  "en_label": "A light brown rabbit with long floppy ears lies on a red fabric surface.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1294331936755548231": {
+  "en_label": "A meme shows a standing raccoon with the caption This is a man.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1295390037109903370": {
+  "en_label": "A man does a handstand in a kitchen with a kettle balanced on his upside-down head.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1296480156487123007": {
+  "en_label": "Close-up screenshot of an animated man's face with exaggerated features.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1297573290893906055": {
+  "en_label": "A cartoon character with a television-shaped head is holding a smartphone.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1298651872583749752": {
+  "en_label": "A man shields a girl from falling smartphones by holding an open book overhead.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1299742476235706462": {
+  "en_label": "A pixel-art character in a red outfit stands in a snowy game landscape.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1300823102279651398": {
+  "en_label": "A video game shows a flooded city with water covering streets and lower building floors.",
+  "label_suspect": false,
+  "reason": "captions agree on a flooded city",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1301901941130924084": {
+  "en_label": "A person wearing a realistic pigeon head mask sits in a crowded subway car.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1302989975431942247": {
+  "en_label": "A bearded man with glasses looks at the camera from a pile of stuffed animals.",
+  "label_suspect": false,
+  "reason": "No captions provided.",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1304083164410544188": {
+  "en_label": "A diagram shows the visible light spectrum within the broader electromagnetic spectrum.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1305159276779540522": {
+  "en_label": "A girl stands before loud machines in a comic panel asking them to share knowledge.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1306243734177841162": {
+  "en_label": "A spotted cow floats in a starry sky, its udders beaming light toward a hovering UFO.",
+  "label_suspect": false,
+  "reason": "no captions to contradict description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1307405735071715439": {
+  "en_label": "A blackboard shows a smiling face in a top hat with a Happy Friday message.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1308466050052132967": {
+  "en_label": "Three small white opossums peek out of a carved pumpkin.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1309505821536944191": {
+  "en_label": "A person wearing a black witch costume tosses a ball toward an arcade basketball hoop.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1310594425386303488": {
+  "en_label": "A tabby cat lies on a wooden floor covered in packing peanuts.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1311685555255250995": {
+  "en_label": "A large colorful cartoon statue stands in a plaza with its arms raised.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1312773585529606186": {
+  "en_label": "A cartoon shows three students using lab equipment unsafely, with a caption about unsafe procedures.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1313857141249020017": {
+  "en_label": "A gray SUV drives past a yellow building with a painted smiling face.",
+  "label_suspect": false,
+  "reason": "no captions to contradict the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1314942842275369033": {
+  "en_label": "A white cat sits on the floor, mouth wide open.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1316042892845776937": {
+  "en_label": "A suited man holds up his hand to refuse an offered glass of alcohol.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1317122170333302955": {
+  "en_label": "A hand holds a small red-capped energy supplement bottle in a store aisle.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1318205961814413323": {
+  "en_label": "A pixel-art meme shows a horse rider facing an Among Us character with a dialogue box.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1319289016532865135": {
+  "en_label": "A black and white cat sleeps curled on a small wooden chair.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1320377511737294971": {
+  "en_label": "A large hand controls a small wooden puppet with strings from its fingertips.",
+  "label_suspect": false,
+  "reason": "no captions to contradict",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1321463729786716300": {
+  "en_label": "A woman walks beside a red, face-fronted carriage rolling through a barren landscape.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1322568573272588319": {
+  "en_label": "A close-up of an old wooden door with a large hole and metal bar.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1325811539378442333": {
+  "en_label": "A large dark bronze abstract sculpture stands on a paved city plaza.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1326908158945263716": {
+  "en_label": "A news-style meme shows a potato with facial indentations and a happy caption.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1328348274557714482": {
+  "en_label": "A gray car is parked on a partially undermined concrete platform near construction debris.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1329452411974324268": {
+  "en_label": "A black-and-white portrait of a man's face and shoulders appears on brown cardboard.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1330645050509623326": {
+  "en_label": "A trail of footprints leads across an overhead parking lot with parked cars.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1331747753361014897": {
+  "en_label": "A man in a hospital bed looks up at a brown horse leaning over the bed.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1332843036501344310": {
+  "en_label": "A meme shows Alaska with many countries and states overlaid to compare sizes.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1333949035920232521": {
+  "en_label": "A cute cartoon reindeer-like character with a red nose looks at the viewer.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1335006449838981191": {
+  "en_label": "A pink portable boombox sits on a fluffy pink blanket.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1336065499443888129": {
+  "en_label": "A white corrugated-metal building shaped like a dog's head stands under an overcast sky.",
+  "label_suspect": false,
+  "reason": "no captions to contradict",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1337177370242846802": {
+  "en_label": "A yellow paper sign with googly eyes is taped to a wall.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1338205464718082089": {
+  "en_label": "A meme screenshot shows a caption about whales, krill, and rice above a photo of cooked white rice.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1339232956186624123": {
+  "en_label": "A black-and-white rabbit sits on a wooden floor.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1340324053851832434": {
+  "en_label": "A pink cartoon character in a wizard hat raises an arm holding a blue object.",
+  "label_suspect": false,
+  "reason": "no captions to contradict description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1341429059896479905": {
+  "en_label": "A green dinosaur-like character sits beside a signpost while a small bird flies overhead.",
+  "label_suspect": false,
+  "reason": "no toki pona captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1342518505651572736": {
+  "en_label": "A dark cartoon creature with many clawed limbs crouches, its red eyes glowing.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1343607780010885120": {
+  "en_label": "A person sitting in a chair cradles a brown dog's head between their hands.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1344695854765707374": {
+  "en_label": "A woman holds a CD over her face like a mask outdoors.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1345806659104018545": {
+  "en_label": "A black cat with Christmas lights and a red star sits on a blanket.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1346894340529717319": {
+  "en_label": "A hand-drawn cartoon face appears on a spiral-bound notepad.",
+  "label_suspect": false,
+  "reason": "No captions to contradict description.",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1347981982021189776": {
+  "en_label": "A manga-style character holds a cat plushie in a meme about being blunt.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1349070257293234278": {
+  "en_label": "A tall human-shaped branch sculpture stands with outstretched arms in a grassy area.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1350158024836382781": {
+  "en_label": "Meme shows snowy raccoons and an opossum, with caption telling people to bring cold animals inside.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1351245533708025959": {
+  "en_label": "A hand pours a thick green liquid from a small glass beaker onto a white surface.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1352332992755925082": {
+  "en_label": "A blue skeletal figure with a bag over its head holds a stick with a suspended pink object.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1353420428491882527": {
+  "en_label": "A small opossum walks across a carpeted floor with an orange pumpkin in its mouth.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1354508062723145788": {
+  "en_label": "A snow-covered trolley car model stands on a post in a snowy street.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1355595580864200898": {
+  "en_label": "A white cat lies on a bed and looks directly at the camera.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1356740200516157542": {
+  "en_label": "A raccoon sleeps on a tree branch with its tail hanging over the edge.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1357821683049824487": {
+  "en_label": "Two small yellow cartoon characters are inside a brown nest.",
+  "label_suspect": false,
+  "reason": "No captions were provided.",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1358864000636555384": {
+  "en_label": "A rabbit sits on a cushion surrounded by four hands making peace signs.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1359952170417393946": {
+  "en_label": "A cartoon character cries and raises their hands while surrounded by flames.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1361040022454796443": {
+  "en_label": "A small gray mouse stands on a cutting board looking down at four baby turtles.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1362128015336931509": {
+  "en_label": "A forum post screenshot displays repeated 'Still' text next to a bathroom shower photo.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1363215457187795176": {
+  "en_label": "A cartoon green robot with a TV head holds a microphone before a futuristic city.",
+  "label_suspect": false,
+  "reason": "no captions to contradict",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1364361779550879785": {
+  "en_label": "A man in a black cat costume is on all fours looking at the camera.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1365538950911098932": {
+  "en_label": "A large ancient shrimp-like sea creature swims in deep blue water.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1366627023308722187": {
+  "en_label": "A small brown rabbit sits among Miffy plush toys on a wooden bench.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1367720379824734298": {
+  "en_label": "A meme shows a cartoon cat telling a fox it is transgender.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1368842222694432780": {
+  "en_label": "A tall radio tower is silhouetted against a large orange-red sun.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1369974023764574249": {
+  "en_label": "A squirrel takes a picture of a bird in a two-panel meme.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1371117800113832118": {
+  "en_label": "A fluffy gray cat with long ears looks sideways beneath an empty speech bubble.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1372225651821641759": {
+  "en_label": "A cartoon green lizard opens its mouth while a striped worm is pulled out.",
+  "label_suspect": false,
+  "reason": "no captions to contradict",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1373313620863221860": {
+  "en_label": "A pale yellow plush toy with a gray square inside sits on a wooden floor.",
+  "label_suspect": false,
+  "reason": "no captions were supplied",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1374401208382525490": {
+  "en_label": "A meme shows a sunset landscape with a tree and a caption about surrendering for a paycheck.",
+  "label_suspect": false,
+  "reason": "no captions to contradict",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1376269256311705823": {
+  "en_label": "A man's portrait is shown in a meme with a quote about lying.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1377358721314717776": {
+  "en_label": "Two young foxes are by a tree trunk, one reaching out to touch the other's face.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1378446225380085822": {
+  "en_label": "A gray SUV is parked at a drive-through driving test center.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1379533921515077712": {
+  "en_label": "A snowy city street at night with parked cars and lit trees.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1380621770599563457": {
+  "en_label": "A large fish lies on a concrete patio near a parked motorcycle.",
+  "label_suspect": false,
+  "reason": "No captions were provided.",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1381756974034714706": {
+  "en_label": "A meme shows a police officer and a horse in a car, captioned Understandable!",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1382903974385946687": {
+  "en_label": "A bearded centaur stands in a dimly lit ornate room.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1384054104221028494": {
+  "en_label": "A guitar amplifier in a comic asks if it may offer some feedback.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1385152049401823283": {
+  "en_label": "A novelty wristwatch box design features a man in several poses and Gary Mode text.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1386239555572731944": {
+  "en_label": "A Twitter thread screenshot shows a reply with a JoJo image and abbreviation text.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1387384375880060999": {
+  "en_label": "A yearbook-style meme shows two suited men and a small blue bird portrait.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1388483304776400936": {
+  "en_label": "A black crow and a small owl stand together on a metal railing at night.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1389578103499788362": {
+  "en_label": "A desktop shortcut icon of a blue dolphin displays a tooltip saying it is not a virus.",
+  "label_suspect": false,
+  "reason": "no community captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1390665919520440412": {
+  "en_label": "A vintage-style travel poster shows a surreal national park with a red chasm.",
+  "label_suspect": false,
+  "reason": "no captions to contradict",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1391753552803926087": {
+  "en_label": "A large outdoor sign made of stacked wooden discs spells SHHH on a grassy lawn.",
+  "label_suspect": false,
+  "reason": "no captions to contradict description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1392841257428193303": {
+  "en_label": "A four-panel comic shows a tabby cat with a green book titled MEOW.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1393933641788293235": {
+  "en_label": "Water flows from a dark bronze bathroom faucet into a granite sink basin.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1395021308072296568": {
+  "en_label": "A black-and-white cat wearing a straw hat sits at a table with crackers and a Coca-Cola bottle.",
+  "label_suspect": false,
+  "reason": "No captions were provided.",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1396109127482085486": {
+  "en_label": "A yellow pedestrian crossing sign with upside-down text stands on a city sidewalk.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1397199264001818704": {
+  "en_label": "A digitally altered cat-dinosaur hybrid stands upright on two legs in a forest.",
+  "label_suspect": false,
+  "reason": "no captions to contradict",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1398334051076542525": {
+  "en_label": "A timeline chart shows elephant ancestors evolving through geological periods.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1399437366439051397": {
+  "en_label": "A small dog wearing a gray hooded jacket stands on a paved walkway.",
+  "label_suspect": false,
+  "reason": "No captions to contradict description.",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1400525171802247348": {
+  "en_label": "A man stands behind a large blue cylinder holding a tool while a small creature perches on top.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1401612842523689000": {
+  "en_label": "A white chicken stands on grass in a captioned meme.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1402702119781269516": {
+  "en_label": "An angry yellow cartoon character points at a meme caption about impersonation.",
+  "label_suspect": false,
+  "reason": "no captions were supplied",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1403789759264063569": {
+  "en_label": "A cartoon cat sits holding a large pink heart with smaller hearts floating nearby.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1404794996904955947": {
+  "en_label": "A cat sits with its upper body inside a glass fishbowl.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1405883070137237615": {
+  "en_label": "A small plush rabbit sits on a wooden floor in front of a washing machine.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1406980326747803719": {
+  "en_label": "Two mandarin ducks stand together in shallow muddy water at a wet bank.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1408087986553356369": {
+  "en_label": "A cartoon character in green reaches with a large orange mechanical gauntlet to grab a cookie from a jar.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1409214532349460660": {
+  "en_label": "People gather in a grand legislative chamber beneath a large suspended fish sculpture.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1410307991319613513": {
+  "en_label": "A cowboy figure made from smiling cowboy face, pointing hand, and boot emojis.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1411916691780145174": {
+  "en_label": "A quiz app screen asks for the meaning of the Toki Pona word monsi.",
+  "label_suspect": false,
+  "reason": "No captions contradict the description.",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1413004340293275780": {
+  "en_label": "A large sauropod skeleton is displayed in a museum hall.",
+  "label_suspect": false,
+  "reason": "No captions were provided.",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1414209135263744000": {
+  "en_label": "A purple-skinned cartoon character is writing on parchment with a feather quill.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1415296692353237125": {
+  "en_label": "A wooden loft bed is built above a tiled bathtub in a bathroom.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1416384386516914256": {
+  "en_label": "A pink round character floats above a grassy field in a WHAT meme.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1417495365422153908": {
+  "en_label": "Two hands hold a large owl from behind to reveal its legs.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1418622654772150602": {
+  "en_label": "Three stylized bear-like creatures stand around a small tower-like object in a colorful swirling illustration.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1419710263522885662": {
+  "en_label": "A close-up shows a crumpled red crocheted fabric resting on a light wooden surface.",
+  "label_suspect": false,
+  "reason": "no captions to contradict description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1420834634144546846": {
+  "en_label": "Two gray aliens clasp hands and touch each other's faces in a field.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1422002650282459176": {
+  "en_label": "A classified ad screenshot shows a recliner chair with cartoon glow and cloud effects.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1423123684260057189": {
+  "en_label": "A small bird perches on a branch and looks upward.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1424269950281060353": {
+  "en_label": "A green-skinned cartoon character with an afro relaxes in a hot tub by a bucket of ice.",
+  "label_suspect": false,
+  "reason": "no captions to contradict description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1425498473746403469": {
+  "en_label": "A first-person video game view shows a wooden ship deck facing a stone gear structure.",
+  "label_suspect": false,
+  "reason": "No captions were provided.",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1426586288529608764": {
+  "en_label": "A dark blocky character with green glowing accents raises one hand near its chest.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1427677373288943657": {
+  "en_label": "A mirrored yellow cartoon face forms two symmetrical faces facing each other.",
+  "label_suspect": false,
+  "reason": "no captions contradict the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1428825401358028892": {
+  "en_label": "A screenshot of an egui application displaying a name and age form with a red crab below.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1429912902550290465": {
+  "en_label": "A Minecraft screenshot shows a blocky house whose front is a giant man's face.",
+  "label_suspect": true,
+  "reason": "most captions call it a house with a face front",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1431064339418316851": {
+  "en_label": "A Biweekly meme contrasts a treasure chest of coins with two hardtack crackers.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1432235339870638150": {
+  "en_label": "A white mug shows a printed image of a Gromit mug and a caption about wanting to afford it.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1433353909656879105": {
+  "en_label": "A red fox is biting the top of a black camera on concrete.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1434462826868506697": {
+  "en_label": "A raccoon is petted by a hand emerging from a computer monitor.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1435593448584511648": {
+  "en_label": "A large elephant stands in an office, with the meme caption 'Address me' below.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1436717045289979915": {
+  "en_label": "An illustrated opossum dressed as a fairy appears in a meme.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1437827620724281378": {
+  "en_label": "Two plastic skeletons with price tags face each other on a Halloween pegboard.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1438986089317666917": {
+  "en_label": "A hand offers an open diamond ring box to an upright raccoon.",
+  "label_suspect": false,
+  "reason": "captions align with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1440138961681911939": {
+  "en_label": "Two cartoon monsters are shown beside an orange container.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1441298802014425129": {
+  "en_label": "A woman lies on a bed while a shirtless man uses a computer beside her.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1442423004066742293": {
+  "en_label": "A vibrant orange nebula swirls among bright stars in a dark cosmic sky.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1443569526854783099": {
+  "en_label": "A white and orange tabby cat lies on a road over a painted bicycle lane symbol.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1444658368001343589": {
+  "en_label": "A dark gray Honda sedan drives on a winding road through green trees.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1445829233606660146": {
+  "en_label": "A small reddish-brown bird with a long curved beak clings vertically to a tree trunk.",
+  "label_suspect": false,
+  "reason": "no captions provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1448015911750598848": {
+  "en_label": "A striped cat lies on a couch while four hands make peace signs around it.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1449105803163209790": {
+  "en_label": "A computer mouse with a transparent front section has two yellow rubber ducks floating inside.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1450884020370935992": {
+  "en_label": "A large yellow slug crawls across dark, mossy soil.",
+  "label_suspect": false,
+  "reason": "no captions were provided",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1451971528265568419": {
+  "en_label": "A small bird with a leaf hat looks directly at the viewer.",
+  "label_suspect": false,
+  "reason": "captions are mostly playful bird-fruit jokes",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1453061861380722850": {
+  "en_label": "A meme shows two stick figures: one covered in numbers accuses the other of brainrot, the other asks if true.",
+  "label_suspect": false,
+  "reason": "captions align with description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1454149373498753127": {
+  "en_label": "Two men play basketball outdoors, one jumping for the ball near the hoop.",
+  "label_suspect": false,
+  "reason": "captions align with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1455256720317219001": {
+  "en_label": "A brown dog licks the center of a colorful numbered wave pattern.",
+  "label_suspect": false,
+  "reason": "captions agree on a dog licking a pattern",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1456389622924972072": {
+  "en_label": "A dark wet patch on concrete resembles a standing person.",
+  "label_suspect": true,
+  "reason": "captions identify water, not shadow",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1457557946073485443": {
+  "en_label": "A black cat wearing a yellow outfit sits on a table looking at the camera.",
+  "label_suspect": false,
+  "reason": "captions support a cat in yellow clothing",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1458727947463561392": {
+  "en_label": "A bus shelter ad says it can't be blocked, but cardboard covers part of it.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1459885492416938036": {
+  "en_label": "A red sculpture shows two human figures with tree heads and root feet standing together.",
+  "label_suspect": false,
+  "reason": "captions match the red plant-figure sculpture",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1460973076241186857": {
+  "en_label": "A woman buried in deep snow reaches up to hang striped laundry on a circular clothesline.",
+  "label_suspect": false,
+  "reason": "captions agree on snow and laundry",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1462137519863889980": {
+  "en_label": "A gray pigeon stands beside a small twig nest containing a single white egg.",
+  "label_suspect": false,
+  "reason": "captions mostly match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1463225300027703410": {
+  "en_label": "A serious young boy stands in a living room with a yellow bus graphic above his head.",
+  "label_suspect": false,
+  "reason": "captions are vague and do not contradict the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1464326966499868785": {
+  "en_label": "A standing skeleton appears in a meme with text about zebras and elephants.",
+  "label_suspect": false,
+  "reason": "captions match the skeleton and zebra/elephant text",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1465418250387984557": {
+  "en_label": "A deer stands on a grassy slope looking down into a hole where a fox peeks out.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1466445475128283239": {
+  "en_label": "A French Venn diagram meme shows a cat and a glass of water overlapping in a chateau.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1467545232353661030": {
+  "en_label": "A social media post shows a black-and-white cat dyed yellow by a turmeric bath.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1468646438719324305": {
+  "en_label": "A cat's face is pressed against a clear round glass sphere.",
+  "label_suspect": false,
+  "reason": "captions mostly match a cat in a sphere",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1469734312818643225": {
+  "en_label": "A satellite image of Earth from space shows swirling clouds over the Indian Ocean.",
+  "label_suspect": false,
+  "reason": "captions mostly match the Earth-from-space description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1470822274448888035": {
+  "en_label": "A straight concrete sidewalk stretches through green grass into the distance.",
+  "label_suspect": false,
+  "reason": "captions match the concrete path in grass",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1471922490388386015": {
+  "en_label": "A completed tic-tac-toe board shows a red X diagonal winning against green circles.",
+  "label_suspect": false,
+  "reason": "captions agree on a finished X win",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1473114007278715003": {
+  "en_label": "A social media post shows a bald man with glasses and text about enlarging his head.",
+  "label_suspect": false,
+  "reason": "captions align with the described post",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1474218940430417943": {
+  "en_label": "A cute kitten is highlighted in a meme caption saying it kills people and wants you to join.",
+  "label_suspect": false,
+  "reason": "captions match the kitten meme",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1475374132899352796": {
+  "en_label": "A lioness roars at a chimpanzee resting its chin on its hand.",
+  "label_suspect": false,
+  "reason": "captions match the roaring lion and calm chimp",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1476935063596830862": {
+  "en_label": "A white and gray cat lies in a sink under running water while another cat watches.",
+  "label_suspect": false,
+  "reason": "captions match the sink-water scene",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1478046103013163179": {
+  "en_label": "An angry blue-haired woman in a furniture store surrounded by sharks asks what a piece of furniture is.",
+  "label_suspect": false,
+  "reason": "captions agree on the furniture-store question",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1479155827381375069": {
+  "en_label": "Two similar pink boxes are compared side by side, one for medication and one for Debian GNU/Linux.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1480404464602054666": {
+  "en_label": "A chicken perches on the back of a black-and-white goat.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1481512128279220255": {
+  "en_label": "A woman presents in a classroom, with a screen behind her showing cartoon characters Labubu and Lakiki.",
+  "label_suspect": false,
+  "reason": "captions agree on the presentation",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1482649772698370163": {
+  "en_label": "A cat and a dog sit on a table, one eating a large watermelon.",
+  "label_suspect": true,
+  "reason": "most captions say one animal is eating the fruit",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1483785558097526845": {
+  "en_label": "A yellow Peeps cereal box features a large chick and colorful animal-shaped cereal pieces.",
+  "label_suspect": false,
+  "reason": "captions agree it is sweet animal-shaped cereal",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1484888544311775252": {
+  "en_label": "A person hugs a black dog whose nose is circled like a Canon camera lens.",
+  "label_suspect": false,
+  "reason": "captions match the camera-lens joke",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1486003588269342901": {
+  "en_label": "Three yellow smiley-face emojis sit in an empty train or bus interior with clouds outside.",
+  "label_suspect": false,
+  "reason": "captions mostly match the vehicle and yellow faces",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1487108870169169963": {
+  "en_label": "A woman in a party hat and glasses stands at a microphone before a slide about nosy research.",
+  "label_suspect": false,
+  "reason": "captions support the research theme",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1488306829564842067": {
+  "en_label": "A red cable and copper wires are connected to a black audio device control panel.",
+  "label_suspect": false,
+  "reason": "captions align with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1489442274449428673": {
+  "en_label": "A snowman in a thinking cap says a skateboard-riding hot dog, labeled coolest, is bad.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1490556061629943878": {
+  "en_label": "A black-and-white photo shows a statue of Goku standing in a doorway.",
+  "label_suspect": false,
+  "reason": "captions do not clearly contradict the statue detail",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1491874859486023772": {
+  "en_label": "A YouTube thumbnail compares IShowSpeed to a historical thinker, asking if he is a philosophy genius.",
+  "label_suspect": false,
+  "reason": "captions align with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1492962452487274728": {
+  "en_label": "A hand-drawn diagram on brown paper shows six simple shapes with handwritten labels.",
+  "label_suspect": false,
+  "reason": "captions generally match the described shapes and labels",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1494050172240531506": {
+  "en_label": "A cute yellow emoji face has big eyes and seems to want something.",
+  "label_suspect": true,
+  "reason": "captions mostly say the face wants something",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1495137638728990720": {
+  "en_label": "A rabbit sits with a glass jar over its head, captioned intelligence minus seven, armor plus four.",
+  "label_suspect": false,
+  "reason": "captions match the jar-over-rabbit meme",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1496234699599773928": {
+  "en_label": "A two-panel meme shows a sea lion with a bucket, then a person reaching to take it.",
+  "label_suspect": false,
+  "reason": "captions agree with description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1497374152590360616": {
+  "en_label": "A bicycle parked in front of a wall mural appears to pull a vintage camper trailer.",
+  "label_suspect": false,
+  "reason": "captions suggest the same apparent illusion",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1498564191399706676": {
+  "en_label": "A diagram shows a large planet and a smaller moon creating dips in a spacetime grid.",
+  "label_suspect": false,
+  "reason": "captions support the gravity-grid reading",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1499718339050868918": {
+  "en_label": "Five smiling yellow toki pona faces in a row ask to be fed.",
+  "label_suspect": false,
+  "reason": "captions match the description's request for food",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1500816228472721488": {
+  "en_label": "Four unusual playing cards are laid out on a wooden surface.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1501961037853753537": {
+  "en_label": "A cat looks at a no-cats sign on a wooden door.",
+  "label_suspect": false,
+  "reason": "captions match description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1503055716049752135": {
+  "en_label": "A pigeon sits next to a small twig nest containing a white egg.",
+  "label_suspect": false,
+  "reason": "captions match the described bird, nest, and egg",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1504428172970557470": {
+  "en_label": "A suited man with outstretched arms is shown with repeated text about gambling your son's college fund.",
+  "label_suspect": false,
+  "reason": "captions match the gambling message",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1505516637682405456": {
+  "en_label": "A meme shows an incomplete horse jigsaw puzzle with the caption 'this puzzle ez af.'",
+  "label_suspect": false,
+  "reason": "captions broadly match the puzzle caption",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1506615477764358266": {
+  "en_label": "A black crow wearing a cross necklace stands on a metal railing next to a red-eyed owl at night.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1507702925940752394": {
+  "en_label": "A Minecraft meme compares a blocky character with 40 deaths to a hand-drawn version with a blue tongue.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1508790711930191963": {
+  "en_label": "A white supervisor SUV is parked beside a parking meter.",
+  "label_suspect": false,
+  "reason": "captions align with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1509878166032875542": {
+  "en_label": "A cat sits on top of an ING Bank ATM sign, matching the tiger logo.",
+  "label_suspect": false,
+  "reason": "captions align with description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1510990251252781208": {
+  "en_label": "A tabby cat looks at the viewer beneath the word garlic.",
+  "label_suspect": false,
+  "reason": "captions match a cat under a text caption",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1512092707445805056": {
+  "en_label": "A horseshoe crab is placed beside an open Nintendo 3DS handheld console.",
+  "label_suspect": false,
+  "reason": "captions do not clearly contradict the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1514187598912950273": {
+  "en_label": "A tabby cat sleeps curled into a tight spiral on a red rug.",
+  "label_suspect": false,
+  "reason": "captions agree the animal is resting and circular",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1515275253826191512": {
+  "en_label": "A fluffy tabby cat lies on its side on a two-tiered cat scratcher.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1516363428040544336": {
+  "en_label": "A tabby and white cat with large dark eyes sits on a bed and looks at the camera.",
+  "label_suspect": false,
+  "reason": "captions agree on a cat looking at the viewer",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1517451101165719704": {
+  "en_label": "A man reaches out to shake hands with two young soldiers standing side by side at night.",
+  "label_suspect": false,
+  "reason": "captions are mostly vague or partial",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1518544449343590492": {
+  "en_label": "A woman stands over a man lying on the floor, holding a pistol.",
+  "label_suspect": false,
+  "reason": "captions generally match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1519633046490316911": {
+  "en_label": "A black-and-white cat extends a paw toward a glass door with a no-cat sign.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1520841803350147273": {
+  "en_label": "A small crocheted penguin toy sits upright on a bright yellow background.",
+  "label_suspect": false,
+  "reason": "captions agree on a handmade bird toy",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1521907829097631995": {
+  "en_label": "A white cat sits beside two cat beds beneath a “fuck the system” caption.",
+  "label_suspect": false,
+  "reason": "captions align with the visual and meme caption",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1523031482409685213": {
+  "en_label": "A white rabbit with long ears holds a gold pocket watch and looks at it.",
+  "label_suspect": false,
+  "reason": "captions agree on an animal holding a time device",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1524218207479664681": {
+  "en_label": "A meme map of Alaska fits many countries and states inside it to show its size.",
+  "label_suspect": false,
+  "reason": "captions agree on an Alaska size map",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1525310949429346447": {
+  "en_label": "A caricature shows a bald, long-nosed man extending an arm with a pinching hand gesture.",
+  "label_suspect": false,
+  "reason": "captions are vague and do not contradict the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1526398572646498475": {
+  "en_label": "A gray coffee container sits on a sidewalk, filled with dark soil and twigs.",
+  "label_suspect": false,
+  "reason": "captions mostly match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1527542055230771320": {
+  "en_label": "A wall notice announces that an old man who shoots oranges at teens is banned.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1528700904973537351": {
+  "en_label": "A notice sign says that noticing it has been noted and reported.",
+  "label_suspect": false,
+  "reason": "captions align with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1529813283941388299": {
+  "en_label": "A close-up of an anime woman with brown hair and yellow eyes looking at the viewer.",
+  "label_suspect": false,
+  "reason": "captions and description agree on the main subject",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1530943988306018345": {
+  "en_label": "A meme shows a \"Loss of Child\" folder tab and an Elsa card saying \"Let it Go...\".",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1532031629130727546": {
+  "en_label": "A warning sign on a vending machine says not to use endoscopy equipment to steal food.",
+  "label_suspect": false,
+  "reason": "captions align with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1533190401450705017": {
+  "en_label": "A cute cartoon cat wearing a colorful cap holds a rainbow-swirled lollipop.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1534379380342521998": {
+  "en_label": "A meme displays an atom with a man's face in the middle and the caption oganesson.",
+  "label_suspect": false,
+  "reason": "captions are vague and do not contradict the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1535510201673846784": {
+  "en_label": "A claw machine is filled with a pile of yellow onions.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1536639495833788436": {
+  "en_label": "A colorful Android robot mascot raises its arms against a black background.",
+  "label_suspect": false,
+  "reason": "captions agree on a colorful Android robot",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1537730885741191179": {
+  "en_label": "A weather app screenshot shows a cloudy forecast with a meatball chance and odd temperatures.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1538821772047294545": {
+  "en_label": "A store shelf displays cans of Monster energy drinks in transgender-flag colors.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1539898485414035506": {
+  "en_label": "A cat in a vest rides a miniature skateboard, with a caption about peace and prosperity for Oregon.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1540986633132843099": {
+  "en_label": "A framed print with diagonal color bands sits on a light wooden shelf.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1542412760380473525": {
+  "en_label": "A small white plastic toy ship sits on a blue baseplate with a high-risk, high-reward caption.",
+  "label_suspect": false,
+  "reason": "captions align with the ship-game meme",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1543530850145009694": {
+  "en_label": "A hand-drawn rat-like tesseract is shown with the word Tesserat below it.",
+  "label_suspect": false,
+  "reason": "captions agree on a rat-like cube",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1544620179819069480": {
+  "en_label": "A small gray and white kitten lies on a patterned blanket, licking its paw.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1545753632815849562": {
+  "en_label": "A large wrench with a cartoon eye looks down at smaller wrenches with cartoon eyes.",
+  "label_suspect": false,
+  "reason": "captions mostly match the wrench parent scene",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1546854388662796298": {
+  "en_label": "A person sits at a desk while a cat sits on the computer tower.",
+  "label_suspect": false,
+  "reason": "captions align with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1547956340998017037": {
+  "en_label": "A light blue muscular cartoon creature stands with its legs apart.",
+  "label_suspect": false,
+  "reason": "captions are split and do not clearly contradict the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1549053020656894109": {
+  "en_label": "A ginger cat lies on a white towel holding a yellow rubber duck.",
+  "label_suspect": false,
+  "reason": "captions agree on an animal holding a yellow toy",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1550180521819119778": {
+  "en_label": "A white adult dog leads a line of fluffy white puppies across a courtyard.",
+  "label_suspect": false,
+  "reason": "captions match the dog-and-puppies line",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1553257972505780276": {
+  "en_label": "A person in water is covered in bread rolls while seagulls approach.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1554409278956240938": {
+  "en_label": "A SpongeBob meme shows Squidward asking a fish which sin it relishes.",
+  "label_suspect": true,
+  "reason": "captions consistently identify Squidward as the questioner",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1555524417985970176": {
+  "en_label": "A split-screen meme shows a robed figure and a man in headphones gesturing with a caption.",
+  "label_suspect": false,
+  "reason": "captions match the Outlast 2 ending joke",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1556644629078876291": {
+  "en_label": "A Plants vs. Zombies screenshot shows a speech bubble pointing to an empty lawn area.",
+  "label_suspect": false,
+  "reason": "captions match the game screenshot description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1557768046741815406": {
+  "en_label": "A meme shows a wrinkled yellow face and text about a teacher asking for a name while ChatGPT is down.",
+  "label_suspect": false,
+  "reason": "captions agree with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1558982046045700146": {
+  "en_label": "A small orange and white kitten sleeps on its back in a green fluffy blanket.",
+  "label_suspect": false,
+  "reason": "captions agree on a sleeping animal in green cloth",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1560164484595712010": {
+  "en_label": "A cartoon rabbit in a suit stands beside a jagged chart with the caption Financial crisis.",
+  "label_suspect": false,
+  "reason": "captions match the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1561255593547796631": {
+  "en_label": "A man points in a meme whose text says quitting is the best mahjong strategy.",
+  "label_suspect": false,
+  "reason": "captions align with the description",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1562395119553089567": {
+  "en_label": "A claw machine is filled with many whole yellow onions.",
+  "label_suspect": false,
+  "reason": "captions agree it is a game machine full of vegetables",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1563484075115814943": {
+  "en_label": "A horse is stuck in a wooden fence and cannot move.",
+  "label_suspect": true,
+  "reason": "captions repeatedly say the animal is trapped in the fence",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ },
+ "1564617219307208876": {
+  "en_label": "A black bicycle is stuck in a narrow strip of fresh concrete.",
+  "label_suspect": true,
+  "reason": "captions say it cannot move in soft new concrete",
+  "model": "Qwen/Qwen3.8-27B-FP8"
+ }
+}

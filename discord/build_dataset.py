@@ -15,6 +15,11 @@ Outputs (data/):
                                 en_label for a vision model to fill, and the tok captions
   pairs.jsonl                   flattened {en, tok} rows from both of the above, ready for MT
   en_labels.json                (input, written by label_images.py) vision-model en_label cache
+  en_labels_short.json          (input, optional, judge.py) one-sentence en_label + label_suspect;
+                                the vision paragraph is kept as en_description
+  tok_judgments.jsonl           (input, optional, judge.py) ok/off/unsure per (challenge, text);
+                                confident "off" (score < OFF_DROP_SCORE) is left out of pairs.jsonl;
+                                verdicts and scores ride along
   images/                       copies of the challenge images, named <challenge id>_<k>.<ext>
   coverage.json, COVERAGE.md    which challenges have thread exports and which are missing
 """
@@ -40,6 +45,9 @@ one about would like them their when were been has had more who which out up how
 then into some could also only even very did am don't i'm it's""".split())
 
 ALT_MIN_WORDS = 3
+# judge.py over-flags free translations as "off"; its correct rejections mostly score below this
+# (hand check in L40S_RESULTS.md), so only those are dropped and the rest keep their verdict
+OFF_DROP_SCORE = 0.15
 
 SPOILER = re.compile(r"\|\|(.+?)\|\|", re.S)
 QUOTE_BLOCK = re.compile(r"^>>> .*", re.S | re.M)
@@ -278,6 +286,7 @@ def build(raw, out):
     if os.path.exists(os.path.join(out, "en_labels.json")):
         with open(os.path.join(out, "en_labels.json"), encoding="utf-8") as f:
             labels = json.load(f)
+    short, verdicts = load_judge_outputs(out)
 
     text_rows, alt_rows, pairs, dropped = [], [], [], collections.Counter()
     for msg in channel["messages"]:
@@ -301,7 +310,12 @@ def build(raw, out):
             tok = [a for r in (replies(thread) if thread else []) for a in answers(r["content"], "tok")]
             # one-word captions in alt threads are mostly jokes or word suggestions
             tok = [t for t in tok if n_words(t) >= ALT_MIN_WORDS]
-            row = {**base, "images": images, "en_label": labels.get(msg["id"], {}).get("en_label"), "tok": dedupe(tok)}
+            tok = dedupe(tok)
+            long_label = labels.get(msg["id"], {}).get("en_label")
+            s = short.get(msg["id"], {})
+            row = {**base, "images": images, "en_label": s.get("en_label", long_label), "en_description": long_label,
+                   "label_suspect": s.get("label_suspect", False), "tok": tok,
+                   "verdicts": [verdicts.get((msg["id"], t), {}).get("verdict") for t in tok]}
             if not images:
                 dropped["alt_text: no local image"] += 1
             alt_rows.append(row)
@@ -327,17 +341,28 @@ def build(raw, out):
                     resp.append(a)
                 else:
                     dropped["answer too short for prompt"] += 1
-        row = {**base, "src_lang": src_lang, "source": source, "responses": dedupe(resp)}
+        resp = dedupe(resp)
+        row = {**base, "src_lang": src_lang, "source": source, "responses": resp,
+               "verdicts": [verdicts.get((msg["id"], a), {}).get("verdict") for a in resp]}
         text_rows.append(row)
         for a in row["responses"]:
+            v = verdicts.get((msg["id"], a))
+            if judged_off(v):
+                dropped["answer judged off"] += 1
+                continue
             pair = {"en": source, "tok": a} if src_lang == "en" else {"en": a, "tok": source}
-            pairs.append({**pair, "src_lang": src_lang, "challenge": msg["id"], "kind": kind})
+            pairs.append({**pair, "src_lang": src_lang, "challenge": msg["id"], "kind": kind, **judged(v)})
 
     for row in alt_rows:
         for t in row["tok"]:
+            v = verdicts.get((row["id"], t))
+            if judged_off(v):
+                dropped["alt caption judged off"] += 1
+                continue
             # en_label is null until label_images.py has described this challenge's images
             pairs.append({"en": row["en_label"], "tok": t, "src_lang": "image", "challenge": row["id"],
-                          "kind": "alt_text", "images": row["images"]})
+                          "kind": "alt_text", "images": row["images"], "label_suspect": row["label_suspect"],
+                          **judged(v)})
 
     write_jsonl(os.path.join(out, "translation_challenges.jsonl"), text_rows)
     write_jsonl(os.path.join(out, "alt_text.jsonl"), alt_rows)
@@ -352,6 +377,31 @@ def build(raw, out):
           f"{sum(len(r['tok']) for r in alt_rows)} tok captions, "
           f"{sum(len(r['images']) for r in alt_rows)} images")
     print(f"{len(pairs)} pair rows; dropped: {dict(dropped)}")
+
+
+def load_judge_outputs(out):
+    """judge.py results if present: ({challenge: short label row}, {(challenge, text): judgment})."""
+    short, verdicts = {}, {}
+    path = os.path.join(out, "en_labels_short.json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            short = json.load(f)
+    path = os.path.join(out, "tok_judgments.jsonl")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                r = json.loads(line)
+                verdicts[r["challenge"], r["tok"]] = r
+    return short, verdicts
+
+
+def judged_off(v):
+    return bool(v) and v["verdict"] == "off" and v["score"] < OFF_DROP_SCORE
+
+
+def judged(v):
+    """verdict + score fields for a pair row, so a score threshold can be applied later."""
+    return {"verdict": v["verdict"], "score": v["score"]} if v else {}
 
 
 def write_jsonl(path, rows):
