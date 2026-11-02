@@ -427,3 +427,4 @@ discord/raw/
 !discord/data/*.jsonl
 !discord/data/coverage.json
 !discord/data/COVERAGE.md
+!discord/data/en_labels.json

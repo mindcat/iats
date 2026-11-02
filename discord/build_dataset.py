@@ -14,6 +14,7 @@ Outputs (data/):
   alt_text.jsonl                one row per image alt-text challenge: image paths, an empty
                                 en_label for a vision model to fill, and the tok captions
   pairs.jsonl                   flattened {en, tok} rows from both of the above, ready for MT
+  en_labels.json                (input, written by label_images.py) vision-model en_label cache
   images/                       copies of the challenge images, named <challenge id>_<k>.<ext>
   coverage.json, COVERAGE.md    which challenges have thread exports and which are missing
 """
@@ -273,6 +274,11 @@ def build(raw, out):
     shutil.rmtree(img_dir, ignore_errors=True)
     os.makedirs(img_dir)
 
+    labels = {}
+    if os.path.exists(os.path.join(out, "en_labels.json")):
+        with open(os.path.join(out, "en_labels.json"), encoding="utf-8") as f:
+            labels = json.load(f)
+
     text_rows, alt_rows, pairs, dropped = [], [], [], collections.Counter()
     for msg in channel["messages"]:
         kind = classify(msg)
@@ -295,7 +301,7 @@ def build(raw, out):
             tok = [a for r in (replies(thread) if thread else []) for a in answers(r["content"], "tok")]
             # one-word captions in alt threads are mostly jokes or word suggestions
             tok = [t for t in tok if n_words(t) >= ALT_MIN_WORDS]
-            row = {**base, "images": images, "en_label": None, "tok": dedupe(tok)}
+            row = {**base, "images": images, "en_label": labels.get(msg["id"], {}).get("en_label"), "tok": dedupe(tok)}
             if not images:
                 dropped["alt_text: no local image"] += 1
             alt_rows.append(row)
@@ -329,7 +335,7 @@ def build(raw, out):
 
     for row in alt_rows:
         for t in row["tok"]:
-            # en_label stays null until a vision model fills it; keep the hook in pairs too
+            # en_label is null until label_images.py has described this challenge's images
             pairs.append({"en": row["en_label"], "tok": t, "src_lang": "image", "challenge": row["id"],
                           "kind": "alt_text", "images": row["images"]})
 
