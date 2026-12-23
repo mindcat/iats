@@ -104,6 +104,32 @@ Likely culprits:
   drop the final period.
 - `demo.py` v2 translates line by line with context windows. The app sends the whole input as one prompt.
 
+#### Decoding spec (measured 2026-12-23 on v4c-0.5b, trusted set + unpunctuated passages; `tp-mt/eval_decoding.py`, `tp-mt/rerank.py`)
+
+1. **No-repeat n-gram, by output language** (`eval_mt.generate(no_repeat_ngram=...)`). This replaces the app's
+   cut-the-repeated-tail hack.
+   - English output: 4. On unpunctuated input, loops and runaways go from 14% to 1%, and chrF++ from 29.8 to 30.5.
+   - toki pona output: 6. Literature paragraphs go from 46.0 to 47.5. With 4, outputs are too short (length
+     ratio 0.93), because toki pona repeats phrases legitimately (*li pali li pali*).
+   - A per-output length cap of 2.5× the source added nothing on top of the existing 3× batch cap.
+2. **Back-check reranking**: 4 beam candidates, pick the best `log P(out|src) + log P(src|out)` (per token).
+   No retraining, but about 3 forward passes of cost per input.
+
+   | test | greedy | beam4 | rerank |
+   |---|---|---|---|
+   | Tatoeba tok→en | 42.6 | 44.6 | 45.5 |
+   | literature sentences tok→en | 26.2 | 26.6 | 27.0 |
+   | literature sentences en→tok | 45.3 | 46.3 | 46.8 |
+   | Tatoeba en→tok | 65.2 | 66.0 | 66.3 |
+3. **Confidence**: the reverse score `log P(src|out)` of the chosen output.
+   - The lowest 10% average about 20 chrF++ points below the rest on Tatoeba.
+   - On Luke 15, the least confident outputs are exactly the invented passages (AUROC 0.77).
+   - Weak on literature sentences (AUROC 0.47). So show low-confidence output as "uncertain", but don't hide it.
+4. **Sentence splitting for OCR text**: the punctuation-restoration step does not work in any current model. The
+   tok-punct prompt had no `{text}` slot from v3b through v4c (fixed in build_v2, 2026-12-23), so the models
+   write unrelated toki pona instead. For now, split only on punctuation the OCR does give. Translating each
+   sentence with the previous 2 as context scores 31.9 chrF++, against 29.8 for the whole passage as one input.
+
 ### 6. Size
 
 - The 4-bit model is ~745–775 MB and the app is ~841 MB. That matters for TestFlight and cellular downloads.
