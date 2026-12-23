@@ -84,6 +84,10 @@ NEUTRAL = False  # --neutral: tok->en training targets lose gender the toki pona
 NEUTRAL_TABLE = os.path.join(HERE, "cache", "neutral", "table.jsonl")
 NEUTRAL_MAP = {}
 GENDER_MARK = re.compile(r"\b(mije|meli)\b")
+BIBLE_EN_TOK_ONLY = False  # --bible-en-tok: biblical text trains en->tok only (its archaic English is never a target)
+BIBLE_WORKS = {("poki", "song_of_songs"), ("poki", "ecclesiastes")}  # plus every work of source "bible"
+NUMBERS = False  # --numbers: tp-dataset/numbers/sentences.py drills (held-out number values -> test_numbers.jsonl)
+NUMBERS_FILE = os.path.join(HERE, "..", "tp-dataset", "numbers", "sentences.jsonl")
 KEMEKA = False  # --kemeka: lipu Kemeka sense examples in base training (held-out keywords stay in test_sense)
 KEMEKA_REPEAT = 2
 CTX_MIN_SIM = 0.0  # context only when every window and context bead aligns at least this well
@@ -426,7 +430,8 @@ def para_train_windows(train_works, paras, tables):
 
     def make(win, ctx, key):
         exs = []
-        for src, tgt in (("tok", "en"), ("en", "tok")):
+        bible = BIBLE_EN_TOK_ONLY and (key[0] == "bible" or key in BIBLE_WORKS)
+        for src, tgt in ((("tok", "en"),) if not bible else ()) + (("en", "tok"),):
             ocr = V3B and src == "tok" and rng.random() < UNPUNCT_P
             exs.append(window_example(src, tgt, win, ctx, glossary_for(win, ctx, tables[key], rng), ocr=ocr,
                                       neutral=NEUTRAL))
@@ -534,6 +539,9 @@ def parallel(rng, person):
                     extra = [re.sub(rf"\b{re.escape(e)}\b", new_en, x) for x in extra]  # same person in every reference
                     swapped += 1
         # filtering happens after the name swap so the random stream (and every other row) matches the uncleaned build
+        if BIBLE_EN_TOK_ONLY and r["source"] == "chapters_biblical_text":
+            out.append(plain("en", "tok", en, tok))
+            continue
         if CLEAN and r["source"] == "wiki_parallel":
             dropped["wiki_parallel"] += 1
             continue
@@ -868,7 +876,7 @@ def write_sense_test():
 
 
 def main():
-    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, NEUTRAL, LIT_SOURCES
+    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, NEUTRAL, BIBLE_EN_TOK_ONLY, NUMBERS, LIT_SOURCES
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--ft", action="store_true")
@@ -887,12 +895,16 @@ def main():
     ap.add_argument("--para", action="store_true", help="shaky paragraphs train whole; drop front matter (training only)")
     ap.add_argument("--decontam", action="store_true", help="drop training examples containing held-out text")
     ap.add_argument("--neutral", action="store_true", help="gender-neutral tok->en training targets (neutralize.py)")
+    ap.add_argument("--bible-en-tok", action="store_true", help="biblical text trains en->tok only (needs --para)")
+    ap.add_argument("--numbers", action="store_true", help="number drills (tp-dataset/numbers/sentences.py)")
     args = ap.parse_args()
     CLEAN = args.clean
     CLEAN_LIT = args.clean_lit
     PARA = args.para
     DECONTAM = args.decontam
     NEUTRAL = args.neutral
+    BIBLE_EN_TOK_ONLY = args.bible_en_tok
+    NUMBERS = args.numbers
     if NEUTRAL:
         for r in map(json.loads, open(NEUTRAL_TABLE)):
             if r["accepted"]:
@@ -939,6 +951,13 @@ def main():
         misc += kem
         print(f"  kemeka: {len(ktrain)} train examples ({len({r['keyword'] for r in ktrain})} keywords), "
               f"{len(kem)} training rows")
+    if NUMBERS:
+        nrows = [json.loads(line) for line in open(NUMBERS_FILE)]
+        num = [plain(a, b, r[a], r[b], f"{a}-{b}") for r in nrows if r["split"] == "train"
+               for a, b in (("tok", "en"), ("en", "tok")) if r["dir"] in ("both", f"{a}-{b}")]
+        misc += num
+        extra_tests["test_numbers"] = [r for r in nrows if r["split"] == "test"]
+        print(f"  numbers: {len(num)} training rows, {len(extra_tests['test_numbers'])} test rows")
     if V3B:
         extra_tests["test_unpunct"] = test_unpunct
         print(f"  unpunctuated passages test: {len(test_unpunct)}")
