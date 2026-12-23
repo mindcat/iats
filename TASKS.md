@@ -1,8 +1,20 @@
-# Task list (updated 2026-11-23)
+# Task list (updated 2026-12-23)
 
-Running: v4c-0.5b training, then `runs/after_v4c.sh` (judge, test-set assembly, ckpt_eval). The Gregg project shares the GPU. Nothing here is committed.
+The Gregg OCR project shares the GPU (about 14–17 GB). Commit after every step (see memory).
 
-Superseded: the v3b-0.5b control (section 1) is no longer needed, since v3c-0.5b is the baseline for v4c.
+## 0. Compute wins and data fixes (2026-12-23)
+
+- [x] **Decoding** (`eval_decoding.py`; spec in `torch-ios-conv/TRANSLATOR_ON_DEVICE.md`): no-repeat 4-gram for English output, 6-gram for toki pona output. Loops on unpunctuated input drop from 14% to 1%. Literature paragraphs en→tok: 46.0 → 47.5.
+- [x] **Back-check reranking** (`rerank.py`): 4 beam candidates, pick by forward + reverse likelihood. Tatoeba tok→en 42.6 → 45.5, literature tok→en +0.8, en→tok +1.1 to +1.5. The confidence score (reverse) catches invented content (Luke 15 AUROC 0.77) but is weak on literature sentences.
+- [x] **Bug: tok-punct had no `{text}` slot** from v3b through v4c. About 2k examples per build taught the model to write toki pona from a bare instruction, and punctuation restoration never worked. Fixed in build_v2; existing models are affected.
+- [x] **Leaks:** zann.epub is cut to the Zann section and re-aligned (alignment score 0.32 → 0.51). `--decontam` drops 978 training examples containing held-out text. Leaked trusted items: 285 → 0.
+- [x] train_mt reports how many examples it drops for `--max-len`.
+- [x] **Gender:** `gender_check.py`. Both 0.5B models gender 16% of unmarked Tatoeba sentences and 45–69% of literature, matching the references exactly. `neutralize.py` + `build_v2 --neutral`: 14,768 English targets to rewrite with the 27B (`runs/neutral_queue.sh` waits for 38 GB free; vLLM env at `~/venvs/vllm`). Then validate, and **you spot-check `cache/neutral/spot_check.jsonl`**.
+- [x] **Numbers:** `tp-dataset/numbers/sentences.py`. 3.5k drills (nasin nanpa pona tok→en, digits for exact counts en→tok, *mute*/*ale* alone = many/all), with held-out values → `test_numbers.jsonl`. `build_v2 --numbers`.
+- [x] **Bible:** `build_v2 --bible-en-tok` (biblical text trains en→tok only).
+- [ ] Next cache: `build_v2.py --out v5 --lit-passes 6 --parallel-rows 0 --ctx-single --v3c --clean --clean-lit --para --decontam --neutral --bible-en-tok --numbers` (plus `--kemeka`?) after the neutral rewrite is validated. Then the 1.5B run (step 4, after your trusted review).
+- [ ] Eval: score tok→en against neutral references as well, and add the gender rate and `test_numbers` to eval_trusted/eval_v2.
+- [ ] Later: syllable tokens for names inside cartouches (rule spelling is 0.45).
 
 ## 1. Finish the names experiment (v3b vs v3c, 0.5B)
 
