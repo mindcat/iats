@@ -32,17 +32,25 @@ LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", 
 # ------------------------------------------------------------------ data
 
 def encode_all(encoder, examples, cache_path, links=None):
+    report = cache_path + ".dropped.json"
     if os.path.exists(cache_path):
+        if os.path.exists(report):
+            print(f"{os.path.basename(cache_path)}: {open(report).read().strip()}", flush=True)
         return torch.load(cache_path)
-    rows = []
+    rows, dropped = [], {}
     for ex in examples:
         r = encoder.encode(ex)
-        if r is None:
+        if r is None:  # longer than --max-len
+            dropped[ex.get("task", "?")] = dropped.get(ex.get("task", "?"), 0) + 1
             continue
         if links is not None:
             r["align"] = example_alignment(encoder, ex, links, r["input_ids"])
         rows.append(r)
     torch.save(rows, cache_path)
+    msg = json.dumps({"kept": len(rows), "dropped_over_max_len": sum(dropped.values()), "by_task": dropped})
+    with open(report, "w") as f:
+        f.write(msg + "\n")
+    print(f"{os.path.basename(cache_path)}: {msg}", flush=True)
     return rows
 
 

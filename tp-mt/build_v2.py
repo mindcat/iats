@@ -76,6 +76,9 @@ PARA_MIN_SIM = 0.3
 FRONT_MATTER = re.compile(r"\bISBN\b|public domain|Project Gutenberg|\bAuthor of\b|copyright|all rights reserved", re.I)
 MAX_TOKENS = 1024    # train_mt --max-len: longer examples are silently dropped, so --para windows are fitted to it
 FIT_TOKENIZER = "Qwen/Qwen2.5-0.5B-Instruct"  # same vocabulary as the 1.5B
+DECONTAM = False  # --decontam: drop training examples containing held-out text (trusted candidates, test_lit, dev)
+TRUSTED_CANDIDATES = os.path.join(HERE, "cache", "trusted", "candidates.jsonl")
+DECONTAM_MIN_CHARS = 25  # shorter held-out strings ("mi pona.") occur legitimately everywhere
 KEMEKA = False  # --kemeka: lipu Kemeka sense examples in base training (held-out keywords stay in test_sense)
 KEMEKA_REPEAT = 2
 CTX_MIN_SIM = 0.0  # context only when every window and context bead aligns at least this well
@@ -733,6 +736,53 @@ def dictionary_and_mono(rng):
     return out
 
 
+def _norm(s):
+    return re.sub(r"\s+", " ", re.sub(r"[“”\"'‘’]", "", s.lower())).strip()
+
+
+def example_text(e):
+    return "\n".join([e.get("text", ""), e.get("assistant", "")] + [t for t, _ in e.get("parts", [])])
+
+
+def decontaminate(train, test, dev):
+    """Removes training examples whose normalized text contains a held-out tok or en string (same rule as
+    build_trusted.py's leak check). Returns the kept examples."""
+    import bisect
+    needles = set()
+    if os.path.exists(TRUSTED_CANDIDATES):
+        for c in map(json.loads, open(TRUSTED_CANDIDATES)):
+            needles |= {_norm(c["tok"]), _norm(c["en"])} | {_norm(x) for x in c.get("refs") or []}
+    else:
+        print(f"  decontam: {TRUSTED_CANDIDATES} missing, using test_lit and dev only")
+    for r in test:
+        needles |= {_norm(r["tok"]), _norm(r["en"])}
+    for e in dev:  # the window's own source and target only (parts also hold prompt headers and context)
+        src = e.get("text") or (e["parts"][-1][0] if e.get("parts") else "")
+        needles |= {_norm(x) for x in (src + "\n" + e.get("assistant", "")).split("\n")}
+    needles = [n for n in needles if len(n) >= DECONTAM_MIN_CHARS]
+    texts = [_norm(example_text(e)) for e in train]
+    starts, pos = [], 0
+    for t in texts:
+        starts.append(pos)
+        pos += len(t) + 1
+    blob = "\x00".join(texts)
+    hit, generic = set(), []
+    for n in needles:
+        found, i = set(), blob.find(n)
+        while i != -1:
+            found.add(bisect.bisect_right(starts, i) - 1)
+            i = blob.find(n, i + 1)
+        if len(found) > 200:  # a template or stock phrase, not held-out content
+            generic.append((n[:60], len(found)))
+            continue
+        hit |= found
+    if generic:
+        print(f"  decontam: skipped generic strings {generic[:5]}")
+    tasks = Counter(train[i]["task"] for i in hit)
+    print(f"  decontam: {len(needles)} held-out strings, dropped {len(hit)} training examples {dict(tasks)}")
+    return [e for i, e in enumerate(train) if i not in hit]
+
+
 def kemeka_split():
     """lipu Kemeka examples; 20% of English keywords are held out as the sense test."""
     rows = [json.loads(line) for line in open(os.path.join(LIT, "kemeka.jsonl"))]
@@ -794,7 +844,7 @@ def write_sense_test():
 
 
 def main():
-    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, LIT_SOURCES
+    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, LIT_SOURCES
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--ft", action="store_true")
@@ -811,10 +861,12 @@ def main():
     ap.add_argument("--clean", action="store_true", help="v4: drop wiki_parallel and bad silver pairs, tag silver")
     ap.add_argument("--clean-lit", action="store_true", help="skip literature beads judged bad (training only)")
     ap.add_argument("--para", action="store_true", help="shaky paragraphs train whole; drop front matter (training only)")
+    ap.add_argument("--decontam", action="store_true", help="drop training examples containing held-out text")
     args = ap.parse_args()
     CLEAN = args.clean
     CLEAN_LIT = args.clean_lit
     PARA = args.para
+    DECONTAM = args.decontam
     KEMEKA = args.kemeka
     V3C = args.v3c
     V3B = args.v3b or V3C
@@ -865,6 +917,8 @@ def main():
     train = lit["train"] + par + nm + misc
     rng.shuffle(train)
     dev = lit["dev"] + [e for e in mt_data.build_examples("dev") if e["task"] in ("tok-en", "en-tok")][:600]
+    if DECONTAM:
+        train = decontaminate(train, test, dev)
     for name, rows in (("train", train), ("dev", dev), ("test_lit", test), *extra_tests.items()):
         with open(os.path.join(OUT, f"{name}.jsonl"), "w") as f:
             for r in rows:
