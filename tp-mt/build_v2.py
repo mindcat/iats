@@ -76,6 +76,7 @@ PARA_MIN_SIM = 0.3
 FRONT_MATTER = re.compile(r"\bISBN\b|public domain|Project Gutenberg|\bAuthor of\b|copyright|all rights reserved", re.I)
 MAX_TOKENS = 1024    # train_mt --max-len: longer examples are silently dropped, so --para windows are fitted to it
 FIT_TOKENIZER = "Qwen/Qwen2.5-0.5B-Instruct"  # same vocabulary as the 1.5B
+FIT = False  # --fit: no training example may exceed MAX_TOKENS (train_mt would silently drop it)
 DECONTAM = False  # --decontam: drop training examples containing held-out text (trusted candidates, test_lit, dev)
 TRUSTED_CANDIDATES = os.path.join(HERE, "cache", "trusted", "candidates.jsonl")
 DECONTAM_MIN_CHARS = 25  # shorter held-out strings ("mi pona.") occur legitimately everywhere
@@ -776,6 +777,59 @@ def example_text(e):
     return "\n".join([e.get("text", ""), e.get("assistant", "")] + [t for t, _ in e.get("parts", [])])
 
 
+def fit_train(train):
+    """Every training example must fit MAX_TOKENS or train_mt drops it without a word. --para windows are fitted
+    already; whole-chapter parallel rows (screenplays, Passion narratives), long wiki "continue" passages and
+    single over-long beads (a credits list) were not. Two-sided examples whose sides have the same number of
+    blank-line paragraphs are cut there into consecutive runs that fit; "continue" keeps the longest continuation
+    that fits; anything else is dropped. Counts are printed by task."""
+    from transformers import AutoTokenizer
+    enc = mt_data.ChatEncoder(AutoTokenizer.from_pretrained(FIT_TOKENIZER), max_len=MAX_TOKENS)
+    fits = lambda e: enc.encode(e) is not None  # noqa: E731
+    out, stats = [], Counter()
+    for e in train:
+        # nothing under ~1000 characters comes near 1024 tokens; skip the tokenizer for those
+        if len(json.dumps(e, ensure_ascii=False)) < 1000 or fits(e):
+            out.append(e)
+            continue
+        task = e.get("task", "?")
+        stats[f"{task}/too_long"] += 1
+        if "text" in e and task == "continue":
+            words = e["assistant"].split()
+            lo, hi = 0, len(words)  # largest prefix of the continuation that fits
+            while lo < hi:
+                mid = (lo + hi + 1) // 2
+                if fits({**e, "assistant": " ".join(words[:mid])}):
+                    lo = mid
+                else:
+                    hi = mid - 1
+            if lo >= 8:
+                out.append({**e, "assistant": " ".join(words[:lo])})
+                stats["continue/trimmed"] += 1
+            else:
+                stats["continue/dropped"] += 1
+            continue
+        src, tgt = (e.get("text") or "").split("\n\n"), (e.get("assistant") or "").split("\n\n")
+        if "text" not in e or len(src) < 2 or len(src) != len(tgt):
+            stats[f"{task}/dropped"] += 1
+            continue
+        i, pieces = 0, []
+        while i < len(src):
+            j = i + 1
+            while j < len(src) and fits({**e, "text": "\n\n".join(src[i:j + 1]), "assistant": "\n\n".join(tgt[i:j + 1])}):
+                j += 1
+            piece = {**e, "text": "\n\n".join(src[i:j]), "assistant": "\n\n".join(tgt[i:j])}
+            if fits(piece):
+                pieces.append(piece)
+            else:
+                stats[f"{task}/paragraph_dropped"] += 1
+            i = j
+        out += pieces
+        stats[f"{task}/split_pieces"] += len(pieces)
+    print(f"  fit: {dict(stats)}; train {len(train)} -> {len(out)}")
+    return out
+
+
 def decontaminate(train, test, dev):
     """Removes training examples whose normalized text contains a held-out tok or en string (same rule as
     build_trusted.py's leak check). Returns the kept examples."""
@@ -876,7 +930,7 @@ def write_sense_test():
 
 
 def main():
-    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, NEUTRAL, BIBLE_EN_TOK_ONLY, NUMBERS, LIT_SOURCES
+    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, FIT, NEUTRAL, BIBLE_EN_TOK_ONLY, NUMBERS, LIT_SOURCES
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--ft", action="store_true")
@@ -894,6 +948,7 @@ def main():
     ap.add_argument("--clean-lit", action="store_true", help="skip literature beads judged bad (training only)")
     ap.add_argument("--para", action="store_true", help="shaky paragraphs train whole; drop front matter (training only)")
     ap.add_argument("--decontam", action="store_true", help="drop training examples containing held-out text")
+    ap.add_argument("--fit", action="store_true", help="split or drop training examples over MAX_TOKENS (training only)")
     ap.add_argument("--neutral", action="store_true", help="gender-neutral tok->en training targets (neutralize.py)")
     ap.add_argument("--bible-en-tok", action="store_true", help="biblical text trains en->tok only (needs --para)")
     ap.add_argument("--numbers", action="store_true", help="number drills (tp-dataset/numbers/sentences.py)")
@@ -902,6 +957,7 @@ def main():
     CLEAN_LIT = args.clean_lit
     PARA = args.para
     DECONTAM = args.decontam
+    FIT = args.fit
     NEUTRAL = args.neutral
     BIBLE_EN_TOK_ONLY = args.bible_en_tok
     NUMBERS = args.numbers
@@ -969,6 +1025,8 @@ def main():
     dev = lit["dev"] + [e for e in mt_data.build_examples("dev") if e["task"] in ("tok-en", "en-tok")][:600]
     if DECONTAM:
         train = decontaminate(train, test, dev)
+    if FIT:
+        train = fit_train(train)
     for name, rows in (("train", train), ("dev", dev), ("test_lit", test), *extra_tests.items()):
         with open(os.path.join(OUT, f"{name}.jsonl"), "w") as f:
             for r in rows:
