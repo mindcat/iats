@@ -92,7 +92,7 @@ def rewrite():
     print(f"{len(todo)} to rewrite ({len(done)} done)", flush=True)
     model = os.environ.get("NEUTRAL_MODEL", "Qwen/Qwen3.8-27B-FP8")
     llm = LLM(model, max_model_len=4096, gpu_memory_utilization=float(os.environ.get("GPU_UTIL", "0.85")),
-              enable_prefix_caching=True, max_num_seqs=256, limit_mm_per_prompt={"image": 0, "video": 0})
+              enable_prefix_caching=True, max_num_seqs=128, limit_mm_per_prompt={"image": 0, "video": 0})
     params = SamplingParams(temperature=0.0, max_tokens=512)
     B = 512
     for b in range(0, len(todo), B):
