@@ -182,7 +182,9 @@ def tok_sentences(text):
 def punct_example(win):
     """Unpunctuated toki pona -> the same text punctuated, one sentence per line."""
     sents = [s for b in win for s in tok_sentences(b["tok"])]
-    return mt_data.example("Add punctuation to this toki pona text and put each sentence on its own line.",
+    # the {text} slot was missing until 2026-12-23: every tok-punct example in v3b..v4c showed the model only this
+    # instruction, so it learned to write toki pona from nothing (and the restore step never worked)
+    return mt_data.example("Add punctuation to this toki pona text and put each sentence on its own line.\n\n{text}",
                            unpunct(" ".join(sents)), "\n".join(sents), "tok-punct", tp_user=True, tp_assistant=True)
 
 
