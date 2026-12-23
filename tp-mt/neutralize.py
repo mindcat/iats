@@ -12,6 +12,7 @@ The en->tok direction keeps the original English (losing gender there is normal)
 build_v2.py --neutral reads table.jsonl (accepted rows only).
 """
 import json
+import time
 import os
 import random
 import re
@@ -178,6 +179,51 @@ def rewrite():
         print(f"{min(b + B, len(todo))}/{len(todo)}", flush=True)
 
 
+def rewrite_api():
+    """Same rewrite through an OpenAI-compatible server (default: Qwen4 35B-A3B behind the local llama-swap
+    router). Only sends requests; the server's own config is left alone. Concurrency matches its max-num-seqs.
+    Appends one row per answer as it arrives, so it is resumable."""
+    import urllib.request
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    url = os.environ.get("NEUTRAL_URL", "http://127.0.0.1:9292/v1/chat/completions")
+    model = os.environ.get("NEUTRAL_API_MODEL", "qwen4-35b-a3b")
+    todo = [json.loads(l) for l in open(os.path.join(OUT, "todo.jsonl"))]
+    path = os.path.join(OUT, "rewrites.jsonl")
+    done = {json.loads(l)["en"] for l in open(path)} if os.path.exists(path) else set()
+    todo = [t for t in todo if t["en"] not in done]
+    if len(sys.argv) > 2:
+        todo = todo[:int(sys.argv[2])]
+    print(f"{len(todo)} to rewrite ({len(done)} done) via {model}", flush=True)
+
+    def ask(t):
+        body = {"model": model, "temperature": 0.0, "max_tokens": 2 * len(t["en"]) // 3 + 128,
+                "messages": [{"role": "user", "content": PROMPT.format(tok=t["tok"], en=t["en"])}],
+                "chat_template_kwargs": {"enable_thinking": False}}
+        req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=3600) as r:
+                    c = json.load(r)["choices"][0]
+                return t, c["message"]["content"] or "", c.get("finish_reason")
+            except Exception as ex:  # noqa: BLE001
+                err = repr(ex)
+                time.sleep(5)
+        return t, "", "error: " + err[:200]
+
+    n = 0
+    with ThreadPoolExecutor(int(os.environ.get("NEUTRAL_CONC", "16"))) as pool, open(path, "a") as f:
+        for fut in as_completed([pool.submit(ask, t) for t in todo]):
+            t, txt, finish = fut.result()
+            neutral = restore_quotes(t["en"], parse_neutral(txt))
+            f.write(json.dumps({"en": t["en"], "neutral": neutral, "raw": None if neutral else txt[:300],
+                                "finish": finish, "model": model}, ensure_ascii=False) + "\n")
+            f.flush()
+            n += 1
+            if n % 200 == 0:
+                print(f"{n}/{len(todo)}", flush=True)
+    print(f"{n}/{len(todo)} done", flush=True)
+
+
 def words(s):
     return re.findall(r"[A-Za-z']+", s.lower())
 
@@ -228,4 +274,4 @@ def validate():
 
 
 if __name__ == "__main__":
-    {"collect": collect, "rewrite": rewrite, "reparse": reparse, "validate": validate}[sys.argv[1]]()
+    {"collect": collect, "rewrite": rewrite, "reparse": reparse, "rewrite-api": rewrite_api, "validate": validate}[sys.argv[1]]()
