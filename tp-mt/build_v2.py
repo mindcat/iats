@@ -79,6 +79,11 @@ FIT_TOKENIZER = "Qwen/Qwen2.5-0.5B-Instruct"  # same vocabulary as the 1.5B
 DECONTAM = False  # --decontam: drop training examples containing held-out text (trusted candidates, test_lit, dev)
 TRUSTED_CANDIDATES = os.path.join(HERE, "cache", "trusted", "candidates.jsonl")
 DECONTAM_MIN_CHARS = 25  # shorter held-out strings ("mi pona.") occur legitimately everywhere
+NEUTRAL = False  # --neutral: tok->en training targets lose gender the toki pona doesn't mark (neutralize.py table);
+                 # only when the window's toki pona has no mije / meli. en->tok, dev and test keep the original.
+NEUTRAL_TABLE = os.path.join(HERE, "cache", "neutral", "table.jsonl")
+NEUTRAL_MAP = {}
+GENDER_MARK = re.compile(r"\b(mije|meli)\b")
 KEMEKA = False  # --kemeka: lipu Kemeka sense examples in base training (held-out keywords stay in test_sense)
 KEMEKA_REPEAT = 2
 CTX_MIN_SIM = 0.0  # context only when every window and context bead aligns at least this well
@@ -193,9 +198,18 @@ def plain(src, tgt, text, target, task=None):
                            tp_user=src == "tok", tp_assistant=tgt == "tok")
 
 
-def window_example(src, tgt, win, ctx, glossary, ocr=False):
+def neutral_en(en):
+    return NEUTRAL_MAP.get(re.sub(r"\s+", " ", en.strip()), en)
+
+
+def window_example(src, tgt, win, ctx, glossary, ocr=False, neutral=False):
     """win / ctx: lists of {"tok", "en"}; glossary: [(en, tok_surface)].
-    ocr (tok->en only): the toki pona is unpunctuated and run on, and the English one paragraph."""
+    ocr (tok->en only): the toki pona is unpunctuated and run on, and the English one paragraph.
+    neutral (tok->en only): English of every bead replaced by its gender-neutral rewrite when no toki pona bead
+    of the window or its context says mije / meli."""
+    if neutral and NEUTRAL_MAP and tgt == "en" and not any(GENDER_MARK.search(b["tok"]) for b in win + ctx):
+        win = [{**b, "en": neutral_en(b["en"])} for b in win]
+        ctx = [{**b, "en": neutral_en(b["en"])} for b in ctx]
     if ocr:
         win = [{"tok": unpunct(" ".join(b["tok"] for b in win)), "en": " ".join(b["en"] for b in win)}]
         ctx = [{"tok": unpunct(b["tok"]), "en": b["en"]} for b in ctx]
@@ -412,7 +426,8 @@ def para_train_windows(train_works, paras, tables):
         exs = []
         for src, tgt in (("tok", "en"), ("en", "tok")):
             ocr = V3B and src == "tok" and rng.random() < UNPUNCT_P
-            exs.append(window_example(src, tgt, win, ctx, glossary_for(win, ctx, tables[key], rng), ocr=ocr))
+            exs.append(window_example(src, tgt, win, ctx, glossary_for(win, ctx, tables[key], rng), ocr=ocr,
+                                      neutral=NEUTRAL))
         if V3B and rng.random() < PUNCT_P:
             exs.append(punct_example(win))
         return exs
@@ -499,8 +514,11 @@ def parallel(rng, person):
         split = {norm_key(r["tok"]): r["split"] for r in mt_data.load_jsonl("parallel.jsonl")}
     out, swapped, counts, n_extra = [], 0, Counter(), 0
     dropped, tagged = Counter(), 0
+    n_neutral = 0
     for r in rows:
         tok, en = r["tok"], r["en"]
+        # tok->en target: the gender-neutral rewrite (looked up by the original English, then given the same name swap)
+        neu = neutral_en(en) if NEUTRAL and not GENDER_MARK.search(tok) else en
         # extra gold English references (v3), only for train-split Tatoeba sentences
         extra = [e for e in alts.get(norm_key(tok), []) if e != en] if alts and r["source"] == "tatoeba" \
             and split.get(norm_key(tok)) == "train" else []
@@ -510,6 +528,7 @@ def parallel(rng, person):
                     new_en, new_tok, _, _ = person(full=False)
                     tok = re.sub(rf"\bjan {t}\b", f"jan {new_tok}", tok)
                     en = re.sub(rf"\b{re.escape(e)}\b", new_en, en)
+                    neu = re.sub(rf"\b{re.escape(e)}\b", new_en, neu)
                     extra = [re.sub(rf"\b{re.escape(e)}\b", new_en, x) for x in extra]  # same person in every reference
                     swapped += 1
         # filtering happens after the name swap so the random stream (and every other row) matches the uncleaned build
@@ -521,14 +540,15 @@ def parallel(rng, person):
             dropped[f"{r['source']}/bad"] += 1
             continue
         counts.update(re.findall(r"\b(?:Tom|Mary|John|Alice)\b", en))
-        pair = [plain("tok", "en", tok, en), plain("en", "tok", en, tok)]
+        pair = [plain("tok", "en", tok, neu), plain("en", "tok", en, tok)]
+        n_neutral += neu != en
         if CLEAN and silver:
             for e in pair:
                 e["prompt"] = SILVER_TAG + e["prompt"]
             tagged += 1
         out += pair
         for x in extra:
-            out.append(plain("tok", "en", tok, x))
+            out.append(plain("tok", "en", tok, neutral_en(x) if NEUTRAL and not GENDER_MARK.search(tok) else x))
             out.append(plain("en", "tok", x, tok))
             counts.update(re.findall(r"\b(?:Tom|Mary|John|Alice)\b", x))
             n_extra += 1
@@ -536,6 +556,8 @@ def parallel(rng, person):
           + (f", extra references {n_extra}" if V3 else ""))
     if CLEAN:
         print(f"  clean: dropped {dict(dropped)}, silver-tagged {tagged} rows")
+    if NEUTRAL:
+        print(f"  neutral: {n_neutral} tok->en targets rewritten")
     return out
 
 
@@ -844,7 +866,7 @@ def write_sense_test():
 
 
 def main():
-    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, LIT_SOURCES
+    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, NEUTRAL, LIT_SOURCES
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--ft", action="store_true")
@@ -862,11 +884,18 @@ def main():
     ap.add_argument("--clean-lit", action="store_true", help="skip literature beads judged bad (training only)")
     ap.add_argument("--para", action="store_true", help="shaky paragraphs train whole; drop front matter (training only)")
     ap.add_argument("--decontam", action="store_true", help="drop training examples containing held-out text")
+    ap.add_argument("--neutral", action="store_true", help="gender-neutral tok->en training targets (neutralize.py)")
     args = ap.parse_args()
     CLEAN = args.clean
     CLEAN_LIT = args.clean_lit
     PARA = args.para
     DECONTAM = args.decontam
+    NEUTRAL = args.neutral
+    if NEUTRAL:
+        for r in map(json.loads, open(NEUTRAL_TABLE)):
+            if r["accepted"]:
+                NEUTRAL_MAP[r["en"]] = r["neutral"]
+        print(f"neutral rewrites loaded: {len(NEUTRAL_MAP)}")
     KEMEKA = args.kemeka
     V3C = args.v3c
     V3B = args.v3b or V3C

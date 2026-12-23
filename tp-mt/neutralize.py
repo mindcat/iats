@@ -1,0 +1,165 @@
+"""Gender-neutral tok->en targets. toki pona marks gender only with mije / meli, so when the toki pona has
+neither, an English target with he / she / grandfather / waitress ... teaches the model to guess.
+The en->tok direction keeps the original English (losing gender there is normal).
+
+  collect   (tp-mt venv)   unique English sentences used as tok->en targets whose toki pona is unmarked and whose
+                           English is gendered -> cache/neutral/todo.jsonl
+  rewrite   (vLLM python)  minimal rewrite by the local 27B (singular they, grandparent, server, ...), resumable
+                           -> cache/neutral/rewrites.jsonl
+  validate  (tp-mt venv)   rule checks (only gender words changed, nothing gendered left, length kept) and a
+                           spot-check sample -> cache/neutral/table.jsonl, cache/neutral/spot_check.jsonl
+
+build_v2.py --neutral reads table.jsonl (accepted rows only).
+"""
+import json
+import os
+import random
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "cache", "neutral")
+LIT = os.path.join(HERE, "..", "tp-dataset", "literature", "aligned")
+sys.path.insert(0, HERE)
+from gender_check import GENDERED, MARKED  # noqa: E402
+
+NEUTRAL_WORDS = {"they", "them", "their", "theirs", "themselves", "themself", "person", "people", "child", "children",
+                 "kid", "kids", "parent", "parents", "grandparent", "grandparents", "grandchild", "grandchildren",
+                 "sibling", "siblings", "spouse", "spouses", "partner", "partners", "relative", "relatives",
+                 "ruler", "rulers", "monarch", "royal", "noble", "server", "actor", "officer", "adult", "adults",
+                 "someone", "everyone", "friend", "friends", "are", "were", "have", "do", "go", "say", "seem", "'re",
+                 "'ve", "is", "was", "has", "does", "goes", "says", "seems", "'s"}
+
+
+def key(en):
+    return re.sub(r"\s+", " ", en.strip())
+
+
+def collect():
+    import mt_data
+    seen, todo = set(), []
+
+    def add(tok, en, source):
+        k = key(en)
+        if not k or k in seen or MARKED.search(tok) or not GENDERED.search(en):
+            return
+        seen.add(k)
+        todo.append({"en": k, "tok": tok.strip(), "source": source})
+    for r in mt_data.load_jsonl("parallel.jsonl"):
+        if r["split"] == "train" and r["en"] and r["source"] != "wiki_parallel":
+            add(r["tok"], r["en"], r["source"])
+    for f in sorted(os.listdir(LIT)):
+        if f.endswith(".jsonl") and not f.endswith("_gloss.jsonl"):
+            for r in map(json.loads, open(os.path.join(LIT, f))):
+                if r.get("tok") and r.get("en"):
+                    add(r["tok"], r["en"], "lit/" + r["source"])
+    # names/sentences.jsonl already uses singular they
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "todo.jsonl"), "w") as f:
+        for t in todo:
+            f.write(json.dumps(t, ensure_ascii=False) + "\n")
+    from collections import Counter
+    print(len(todo), Counter(t["source"].split("/")[0] for t in todo))
+
+
+PROMPT = """toki pona marks gender only with the words "mije" (male) and "meli" (female). The toki pona below has
+neither, so its English translation must not state a gender either. Rewrite the English with the smallest change
+that removes every gender the toki pona does not give:
+- he/she -> singular they (fix verb agreement: "she is" -> "they are", "he goes" -> "they go"); his/her -> their;
+  him/her -> them; himself/herself -> themselves
+- grandfather -> grandparent, father/mother -> parent, son/daughter -> child, brother/sister -> sibling,
+  husband/wife -> spouse, boy/girl -> child or kid, man/woman -> person, men/women -> people,
+  king/queen -> ruler, prince/princess -> royal child, waitress -> server, actress -> actor,
+  Mr/Mrs/Miss + name -> the name alone, sir/madam -> drop or "friend"
+- keep personal names exactly as they are, even if a name suggests a gender
+- change nothing else: same tense, wording, punctuation and sentence count
+If a gendered word is used for something that is not a person's gender (e.g. "Mother Nature", "man!" as an
+exclamation), you may keep it.
+
+toki pona: {tok}
+English: {en}
+
+Answer with JSON only: {{"neutral": "<rewritten English>"}}"""
+
+
+def rewrite():
+    os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
+    from vllm import LLM, SamplingParams
+    todo = [json.loads(l) for l in open(os.path.join(OUT, "todo.jsonl"))]
+    path = os.path.join(OUT, "rewrites.jsonl")
+    done = {json.loads(l)["en"] for l in open(path)} if os.path.exists(path) else set()
+    todo = [t for t in todo if t["en"] not in done]
+    print(f"{len(todo)} to rewrite ({len(done)} done)", flush=True)
+    model = os.environ.get("NEUTRAL_MODEL", "Qwen/Qwen3.8-27B-FP8")
+    llm = LLM(model, max_model_len=4096, gpu_memory_utilization=float(os.environ.get("GPU_UTIL", "0.85")),
+              enable_prefix_caching=True, max_num_seqs=256, limit_mm_per_prompt={"image": 0, "video": 0})
+    params = SamplingParams(temperature=0.0, max_tokens=512)
+    B = 512
+    for b in range(0, len(todo), B):
+        batch = todo[b:b + B]
+        msgs = [[{"role": "user", "content": PROMPT.format(tok=t["tok"], en=t["en"])}] for t in batch]
+        outs = llm.chat(msgs, params, chat_template_kwargs={"enable_thinking": False}, use_tqdm=False)
+        with open(path, "a") as f:
+            for t, o in zip(batch, outs):
+                txt = o.outputs[0].text
+                m = re.search(r"\{.*\}", txt, re.S)
+                try:
+                    neutral = json.loads(m.group(0))["neutral"] if m else None
+                except (json.JSONDecodeError, KeyError, TypeError):
+                    neutral = None
+                f.write(json.dumps({"en": t["en"], "neutral": neutral, "raw": None if neutral else txt[:300],
+                                    "model": model}, ensure_ascii=False) + "\n")
+        print(f"{min(b + B, len(todo))}/{len(todo)}", flush=True)
+
+
+def words(s):
+    return re.findall(r"[A-Za-z']+", s.lower())
+
+
+def check(en, neutral):
+    """Reasons the rewrite is rejected (empty list = accepted)."""
+    if not neutral:
+        return ["no output"]
+    why = []
+    left = [w for w in GENDERED.findall(neutral)]
+    if left:
+        why.append("still gendered: " + " ".join(w if isinstance(w, str) else w[0] for w in left))
+    a, b = words(en), words(neutral)
+    if not 0.8 <= (len(b) + 1) / (len(a) + 1) <= 1.25:
+        why.append("length changed")
+    import difflib
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
+        if op == "equal":
+            continue
+        old, new = a[i1:i2], b[j1:j2]
+        if any(not GENDERED.fullmatch(w) and w not in NEUTRAL_WORDS and not w.endswith("s") for w in old) or \
+                any(w not in NEUTRAL_WORDS and not GENDERED.fullmatch(w) and w not in old
+                    and not any(w.startswith(o[:3]) for o in old) for w in new):
+            why.append(f"other change: {' '.join(old)} -> {' '.join(new)}")
+            break
+    return why
+
+
+def validate():
+    todo = {t["en"]: t for t in map(json.loads, open(os.path.join(OUT, "todo.jsonl")))}
+    rows = []
+    for r in map(json.loads, open(os.path.join(OUT, "rewrites.jsonl"))):
+        why = check(r["en"], r["neutral"])
+        rows.append({**todo.get(r["en"], {}), "neutral": r["neutral"], "accepted": not why, "why": why})
+    with open(os.path.join(OUT, "table.jsonl"), "w") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    acc = [r for r in rows if r["accepted"]]
+    rej = [r for r in rows if not r["accepted"]]
+    print(f"accepted {len(acc)} / {len(rows)}")
+    from collections import Counter
+    print("rejections:", Counter(w.split(":")[0] for r in rej for w in r["why"][:1]).most_common())
+    rng = random.Random(0)
+    with open(os.path.join(OUT, "spot_check.jsonl"), "w") as f:
+        for r in rng.sample(acc, min(40, len(acc))) + rng.sample(rej, min(10, len(rej))):
+            f.write(json.dumps({k: r.get(k) for k in ("tok", "en", "neutral", "accepted", "why")},
+                               ensure_ascii=False) + "\n")
+
+
+if __name__ == "__main__":
+    {"collect": collect, "rewrite": rewrite, "validate": validate}[sys.argv[1]]()
