@@ -1,0 +1,41 @@
+diff --git a/swift/Sources/CoreAILanguageModels/InferenceEngines/CoreAIStaticShapeEngine.swift b/swift/Sources/CoreAILanguageModels/InferenceEngines/CoreAIStaticShapeEngine.swift
+index dc138e9..02c14ef 100644
+--- a/swift/Sources/CoreAILanguageModels/InferenceEngines/CoreAIStaticShapeEngine.swift
++++ b/swift/Sources/CoreAILanguageModels/InferenceEngines/CoreAIStaticShapeEngine.swift
+@@ -32,6 +32,13 @@ public final class StaticShapeEngine: InferenceEngine, @unchecked Sendable {
+     private static let hiddenStatesOutputName = "hidden_states"
+     private static let tokenIDsInputName = "in_new_token_ids"
+     private static let gatheredOutputName = "out_transformer_input"
++    private static let alignmentOutputName = "alignment"
++
++    /// Attention of the last decoded position over every cache slot, from the graphs'
++    /// optional `alignment` output (1, ctx, 1, q): `lastAlignment[slot]`, length = the
++    /// context bucket of the step. Nil after a prefill-only call or when the asset has no
++    /// such output. Slots past the processed tokens are 0 (masked).
++    public private(set) var lastAlignment: [Float]?
+ 
+     // MARK: Function name parsing
+ 
+@@ -626,6 +633,22 @@ public final class StaticShapeEngine: InferenceEngine, @unchecked Sendable {
+             let logitsArray = outputs.remove(Self.logitsOutputName)?.ndArray
+             logitsSpan.end()
+ 
++            if !usePrefill, let alignArray = outputs.remove(Self.alignmentOutputName)?.ndArray {
++                let view = alignArray.view(as: Float16.self)
++                guard let values = view.contiguousElements else {
++                    throw InferenceRuntimeError.invalidState("alignment output is not contiguous")
++                }
++                // (1, ctx, 1, q) row-major: slot c, query t at c * q + t
++                let column = tokensInBatch - 1
++                var out = [Float](repeating: 0, count: contextBucket)
++                values.withUnsafeBufferPointer { src in
++                    for c in 0..<contextBucket { out[c] = Float(src[c * batchSize + column]) }
++                }
++                lastAlignment = out
++            } else if !usePrefill {
++                lastAlignment = nil
++            }
++
+             // Extract logits from the last token position.
+             if !usePrefill, let logitsArray {
+                 let logitsView = logitsArray.view(as: LogitsScalarType.self)

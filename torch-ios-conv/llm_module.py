@@ -142,6 +142,68 @@ class Qwen2Export(nn.Module):
         return logits, align
 
 
+
+class Qwen2StaticExport(Qwen2Export):
+    """Fully static variant for iOS: one token per call at an explicit cache position.
+
+    iOS's MPSGraph cannot specialize the flexible graph above (its RoPE tables come from
+    range_1d(q), so their broadcast against q is not provable) and the Neural Engine needs
+    static shapes anyway. Here RoPE is gathered from a table, the causal mask is derived from
+    `position`, and the cache is written through a one-hot blend instead of a dynamic slice.
+
+    forward(input_ids (1, 1), position (1,), source_mask (1, C))
+      -> logits (1, 1, V), alignment (1, C)
+    """
+
+    def __init__(self, cfg, max_context=512, align_layers=None):
+        super().__init__(cfg, max_context, align_layers)
+        self.max_context = max_context
+        freqs = torch.arange(max_context).float()[:, None] * self.inv_freq[None]
+        emb = torch.cat((freqs, freqs), dim=-1)
+        self.register_buffer("rope_cos", emb.cos(), persistent=False)
+        self.register_buffer("rope_sin", emb.sin(), persistent=False)
+        self.register_buffer("slots", torch.arange(max_context, dtype=torch.int32), persistent=False)
+
+    def forward(self, input_ids, position, source_mask):
+        h = self.embed_tokens(input_ids)
+        cos = self.rope_cos[position][None, None].to(h.dtype)  # (1, 1, 1, hd)
+        sin = self.rope_sin[position][None, None].to(h.dtype)
+        write = (self.slots == position).to(h.dtype)[None, None, :, None]  # (1, 1, C, 1)
+        keep = 1 - write
+        # large finite negative instead of -inf, which misbehaves in fp16 on the Neural Engine
+        mask = ((self.slots > position).to(h.dtype) * -30000.0)[None, None, None, :]  # (1, 1, 1, C)
+        groups = self.n_heads // self.n_kv
+        align = torch.zeros(1, self.max_context, dtype=h.dtype, device=h.device)
+
+        for i, layer in enumerate(self.layers):
+            x = layer.input_layernorm(h)
+            q = layer.q_proj(x).view(1, 1, self.n_heads, self.head_dim).transpose(1, 2)
+            k = layer.k_proj(x).view(1, 1, self.n_kv, self.head_dim).transpose(1, 2)
+            v = layer.v_proj(x).view(1, 1, self.n_kv, self.head_dim).transpose(1, 2)
+            q = q * cos + rotate_half(q) * sin
+            k = k * cos + rotate_half(k) * sin
+            q, k = q * self.qk_scale, k * self.qk_scale
+            K = self.k_cache[i:i + 1].to(h.dtype) * keep + k * write
+            V = self.v_cache[i:i + 1].to(h.dtype) * keep + v * write
+            self.k_cache[i:i + 1] = K.to(self.k_cache.dtype)
+            self.v_cache[i:i + 1] = V.to(self.v_cache.dtype)
+            K = K.repeat_interleave(groups, dim=1)
+            V = V.repeat_interleave(groups, dim=1)
+            scores = q @ K.transpose(-1, -2) + mask
+            probs = F.softmax(scores.float(), dim=-1).to(h.dtype)
+            if i in self.align_layers:
+                align = align + probs[:, :, -1].sum(1)
+            o = (probs @ V).transpose(1, 2).reshape(1, 1, self.n_heads * self.head_dim)
+            h = h + layer.o_proj(o)
+            x = layer.post_attention_layernorm(h)
+            h = h + layer.down_proj(F.silu(layer.gate_proj(x)) * layer.up_proj(x))
+
+        h = self.norm(h)
+        logits = h @ self.embed_tokens.weight.T if self.tie else self.lm_head(h)
+        align = align * source_mask.to(h.dtype)
+        align = align / (align.sum(-1, keepdim=True) + 1e-4)
+        return logits, align
+
 def causal_mask(q_len, end, dtype=torch.float32):
     start = end - q_len
     m = torch.full((q_len, end), float("-inf"))
