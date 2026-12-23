@@ -82,6 +82,57 @@ English: {en}
 Answer with JSON only: {{"neutral": "<rewritten English>"}}"""
 
 
+def parse_neutral(txt):
+    """The answer is {"neutral": "..."}. English with dialogue often comes back with unescaped inner
+    quotes, which is invalid JSON; fall back to everything between the opening key and the final quote."""
+    m = re.search(r"\{.*\}", txt, re.S)
+    if m:
+        try:
+            v = json.loads(m.group(0))["neutral"]
+            return v if isinstance(v, str) and v.strip() else None
+        except (json.JSONDecodeError, KeyError, TypeError):
+            pass
+    m = re.search(r'\{\s*"neutral"\s*:\s*"(.*)"\s*\}', txt, re.S)
+    return m.group(1).strip() or None if m else None
+
+
+def restore_quotes(en, neutral):
+    """The lenient parse eats a quote mark at either end; put back the ones the original English had."""
+    if neutral is None:
+        return None
+    e = en.strip()
+    if e.startswith('"') and not neutral.startswith('"'):
+        neutral = '"' + neutral
+    if e.endswith('"') and not neutral.endswith('"'):
+        neutral = neutral + '"'
+    return neutral
+
+
+def reparse():
+    """Re-read stored raw answers with the lenient parser; drop rows still without output so rewrite retries them."""
+    path = os.path.join(OUT, "rewrites.jsonl")
+    rows = [json.loads(l) for l in open(path + ".bak" if os.path.exists(path + ".bak") else path)]
+    fixed = kept = dropped = 0
+    out = []
+    for r in rows:
+        if r["neutral"] is None and r.get("raw"):
+            r["neutral"] = restore_quotes(r["en"], parse_neutral(r["raw"]))
+            if r["neutral"]:
+                r["raw"] = None
+                fixed += 1
+        if r["neutral"] is None:
+            dropped += 1
+            continue
+        kept += 1
+        out.append(r)
+    if not os.path.exists(path + ".bak"):
+        os.replace(path, path + ".bak")
+    with open(path, "w") as f:
+        for r in out:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(f"reparse: {fixed} recovered, {dropped} dropped for retry, {kept} kept (backup {path}.bak)")
+
+
 def rewrite():
     os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
     from vllm import LLM, SamplingParams
@@ -91,23 +142,38 @@ def rewrite():
     todo = [t for t in todo if t["en"] not in done]
     print(f"{len(todo)} to rewrite ({len(done)} done)", flush=True)
     model = os.environ.get("NEUTRAL_MODEL", "Qwen/Qwen3.8-27B-FP8")
-    llm = LLM(model, max_model_len=4096, gpu_memory_utilization=float(os.environ.get("GPU_UTIL", "0.85")),
+    # Literature paragraphs reach ~8.3k chars of English, so the prompt plus a same-length answer needs
+    # far more than 4096 tokens (the first run died on a 4097-token prompt). Each request gets an output
+    # budget scaled to its own English; prompts that still do not fit are recorded as skipped, not fatal.
+    MAXLEN = int(os.environ.get("NEUTRAL_MAXLEN", "16384"))
+    llm = LLM(model, max_model_len=MAXLEN, gpu_memory_utilization=float(os.environ.get("GPU_UTIL", "0.85")),
               enable_prefix_caching=True, max_num_seqs=128, limit_mm_per_prompt={"image": 0, "video": 0})
-    params = SamplingParams(temperature=0.0, max_tokens=512)
+    tok = llm.get_tokenizer()
     B = 512
     for b in range(0, len(todo), B):
         batch = todo[b:b + B]
-        msgs = [[{"role": "user", "content": PROMPT.format(tok=t["tok"], en=t["en"])}] for t in batch]
-        outs = llm.chat(msgs, params, chat_template_kwargs={"enable_thinking": False}, use_tqdm=False)
+        keep, msgs, params, skipped = [], [], [], []
+        for t in batch:
+            m = [{"role": "user", "content": PROMPT.format(tok=t["tok"], en=t["en"])}]
+            n_in = len(tok.apply_chat_template(m, tokenize=True, add_generation_prompt=True,
+                                               enable_thinking=False))
+            budget = 2 * len(tok.encode(t["en"])) + 64
+            if n_in + budget > MAXLEN:
+                skipped.append(t)
+                continue
+            keep.append(t); msgs.append(m)
+            params.append(SamplingParams(temperature=0.0, max_tokens=budget))
+        outs = llm.chat(msgs, params, chat_template_kwargs={"enable_thinking": False},
+                        use_tqdm=False) if msgs else []
         with open(path, "a") as f:
-            for t, o in zip(batch, outs):
+            for t, o in zip(keep, outs):
                 txt = o.outputs[0].text
-                m = re.search(r"\{.*\}", txt, re.S)
-                try:
-                    neutral = json.loads(m.group(0))["neutral"] if m else None
-                except (json.JSONDecodeError, KeyError, TypeError):
-                    neutral = None
+                neutral = restore_quotes(t["en"], parse_neutral(txt))
                 f.write(json.dumps({"en": t["en"], "neutral": neutral, "raw": None if neutral else txt[:300],
+                                    "finish": o.outputs[0].finish_reason, "model": model},
+                                   ensure_ascii=False) + "\n")
+            for t in skipped:
+                f.write(json.dumps({"en": t["en"], "neutral": None, "raw": None, "finish": "too_long",
                                     "model": model}, ensure_ascii=False) + "\n")
         print(f"{min(b + B, len(todo))}/{len(todo)}", flush=True)
 
@@ -162,4 +228,4 @@ def validate():
 
 
 if __name__ == "__main__":
-    {"collect": collect, "rewrite": rewrite, "validate": validate}[sys.argv[1]]()
+    {"collect": collect, "rewrite": rewrite, "reparse": reparse, "validate": validate}[sys.argv[1]]()
