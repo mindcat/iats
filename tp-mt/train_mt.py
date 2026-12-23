@@ -83,14 +83,18 @@ def decoder_and_head(model):
     return base.model, base.get_output_embeddings()
 
 
-def lm_loss(model, ids, labels, attn):
-    """Next-token loss with logits computed only where there is a target (also runs the probe hook)."""
+def lm_loss(model, ids, labels, attn, label_smoothing=0.0, with_acc=False):
+    """Next-token loss with logits computed only where there is a target (also runs the probe hook).
+    with_acc: also return the share of target tokens that are the argmax (for overconfidence checks)."""
     decoder, head = decoder_and_head(model)
     hidden = decoder(input_ids=ids, attention_mask=attn).last_hidden_state
     tgt = labels[:, 1:]
     mask = tgt != -100
     logits = head(hidden[:, :-1][mask]).float()
-    return F.cross_entropy(logits, tgt[mask])
+    loss = F.cross_entropy(logits, tgt[mask], label_smoothing=label_smoothing)
+    if with_acc:
+        return loss, (logits.argmax(-1) == tgt[mask]).float().mean()
+    return loss
 
 
 def new_row_mask(emb, new_ids):
@@ -101,18 +105,20 @@ def new_row_mask(emb, new_ids):
 
 @torch.no_grad()
 def dev_loss(model, rows, batches, pad_id, device, limit=60):
+    """(plain NLL, token accuracy) on dev. Loss rising while accuracy holds = overconfidence,
+    not worse predictions; pick checkpoints by translation quality (ckpt_eval.py), not loss alone."""
     model.eval()
-    total, n = 0.0, 0
+    total, acc, n = 0.0, 0.0, 0
     for idx in batches[:limit]:
         ids, labels, attn = collate(rows, idx, pad_id, device)
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            total += lm_loss(model, ids, labels, attn).item()
-        n += 1
+            loss, a = lm_loss(model, ids, labels, attn, with_acc=True)
+        total, acc, n = total + loss.item(), acc + a.item(), n + 1
     model.train()
-    return total / max(n, 1)
+    return total / max(n, 1), acc / max(n, 1)
 
 
-def run_stage(name, model, params, rows, dev_rows, args, steps, pad_id, device, rng, log, probe=None):
+def run_stage(name, model, params, rows, dev_rows, args, steps, pad_id, device, rng, log, probe=None, checkpoint=None):
     opt = torch.optim.AdamW(params, weight_decay=0.0, betas=(0.9, 0.98))
     warmup = min(100, steps // 10)
     base_lrs = [g["lr"] for g in opt.param_groups]
@@ -129,7 +135,7 @@ def run_stage(name, model, params, rows, dev_rows, args, steps, pad_id, device, 
                 g["lr"] = lr * scale
             ids, labels, attn = collate(rows, idx, pad_id, device)
             with torch.autocast("cuda", dtype=torch.bfloat16):
-                loss = lm_loss(model, ids, labels, attn)
+                loss = lm_loss(model, ids, labels, attn, label_smoothing=args.label_smoothing)
                 align = probe.loss([rows[i].get("align") for i in idx]) if probe else None
             total = loss + args.align_lambda * align if align is not None else loss
             total.backward()
@@ -148,8 +154,10 @@ def run_stage(name, model, params, rows, dev_rows, args, steps, pad_id, device, 
                     msg["align_kl"] = running_align / n_align
                 running, running_align, n_align = 0.0, 0.0, 0
                 if step % args.eval_every == 0 or step == steps:
-                    msg["dev_loss"] = dev_loss(model, dev_rows, dev_batches, pad_id, device)
+                    msg["dev_loss"], msg["dev_acc"] = dev_loss(model, dev_rows, dev_batches, pad_id, device)
                 log(msg)
+            if checkpoint and args.save_every and step % args.save_every == 0 and step < steps:
+                checkpoint(step, msg.get("dev_loss"), msg.get("dev_acc"))
     return dev_loss(model, dev_rows, dev_batches, pad_id, device)
 
 
@@ -188,6 +196,11 @@ def main():
     ap.add_argument("--log-every", type=int, default=50)
     ap.add_argument("--eval-every", type=int, default=500)
     ap.add_argument("--no-warm-start", action="store_true")
+    ap.add_argument("--save-every", type=int, default=500,
+                    help="LoRA steps between checkpoints, each kept in <out>/ckpt/step-N (0 = end only); "
+                         "use a multiple of --eval-every so each has its dev loss")
+    ap.add_argument("--label-smoothing", type=float, default=0.0,
+                    help="training loss only (dev loss stays plain NLL); 0.1 curbs overconfidence")
     ap.add_argument("--grad-ckpt", action="store_true", help="gradient checkpointing (needed for >=1.5B)")
     ap.add_argument("--align-lambda", type=float, default=0.0, help="guided alignment loss weight (plan: 0.1)")
     ap.add_argument("--align-layer", type=float, default=0.7, help="supervised layer as a fraction of depth")
@@ -278,11 +291,21 @@ def main():
     if probe:
         log({"align_layer": probe.layer_index,
              "supervised_examples": sum(1 for r in train_rows if r.get("align"))})
+    def checkpoint(step, dev, acc):
+        # every checkpoint is its own complete run dir (never overwritten), so the best one can be
+        # picked afterwards by translation quality (ckpt_eval.py); no optimizer state
+        path = os.path.join(args.out, "ckpt", f"step-{step:05d}")
+        save(model, tp, args, path, {"partial_step": step, "of": stage2_steps, "dev_loss": dev, "dev_acc": acc})
+        log({"checkpoint": path, "step": step, "dev_loss": dev, "dev_acc": acc})
+
     final_dev = run_stage("lora", model, [{"params": lora_params, "lr": args.lr},
                                           {"params": emb_params, "lr": args.emb_lr_stage2}],
-                          train_rows, dev_rows, args, stage2_steps, pad_id, device, rng, log, probe)
-    save(model, tp, args, args.out, {"final_dev_loss": final_dev})
-    log({"saved": args.out, "final_dev_loss": final_dev})
+                          train_rows, dev_rows, args, stage2_steps, pad_id, device, rng, log, probe, checkpoint)
+    final_dev, final_acc = final_dev
+    save(model, tp, args, args.out, {"final_dev_loss": final_dev, "final_dev_acc": final_acc})
+    save(model, tp, args, os.path.join(args.out, "ckpt", f"step-{stage2_steps:05d}"),
+         {"partial_step": stage2_steps, "of": stage2_steps, "dev_loss": final_dev, "dev_acc": final_acc})
+    log({"saved": args.out, "final_dev_loss": final_dev, "final_dev_acc": final_acc})
 
 
 if __name__ == "__main__":

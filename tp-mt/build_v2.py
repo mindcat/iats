@@ -23,6 +23,7 @@ import math
 import os
 import random
 import re
+import sys
 from collections import Counter, defaultdict
 
 import mt_data
@@ -34,12 +35,15 @@ OUT = os.path.join(HERE, "cache", "v2")
 
 LIT_SOURCES = ["potter", "oz_ketami", "sitata", "stories", "jan_ne", "pepper", "bible"]
 MIN_SIM = 0.25
-TEST_WORKS = {("potter", "soweli Penjamin"), ("potter", "waso Jonken"), ("oz_ketami", "ch12"),
+TEST_WORKS = {("poki", "dagon"), ("poki", "ecclesiastes"), ("poki_exact", "luke15"), ("potter", "soweli Penjamin"), ("potter", "waso Jonken"), ("oz_ketami", "ch12"),
               ("oz_ketami", "ch20"), ("sitata", "ch04"), ("stories", "amontillado"),
               ("jan_ne", "jan-sama-Kin/meli_lili_pi_len_lawa_loje"), ("jan_ne", "Esopo/soweli_loje_en_kili_loje"),
               ("jan_ne", "Esopo/soweli_wawa_en_soweli_lili"), ("pepper", "ep38_The-Healer"),
               ("pepper", "ep39_The-Tavern")}
-DEV_WORKS = {("potter", "soweli Nija"), ("oz_ketami", "ch06"), ("pepper", "ep37_The-Tears-of-the-Phoenix"),
+# poki Lapo (v3): English originals not used anywhere else in training
+POKI_TEST = {("poki", "dagon"), ("poki", "ecclesiastes"), ("poki_exact", "luke15")}
+POKI_DEV = {("poki", "ulthar")}
+DEV_WORKS = {("poki", "ulthar"), ("potter", "soweli Nija"), ("oz_ketami", "ch06"), ("pepper", "ep37_The-Tears-of-the-Phoenix"),
              ("jan_ne", "Esopo/waso_en_poki")}
 LIT_PASSES = 8          # different random segmentations of each training work
 PARALLEL_ROWS = 40000   # parallel.jsonl rows kept (each gives two directions)
@@ -49,6 +53,31 @@ MONO = 10000
 DICT_REPEAT = 2
 NAMES_P = 0.5
 CTX_SINGLE = False
+V3 = False  # --v3: poki Lapo literature, Tatoeba extra references, Discord
+V3B = False  # --v3b: learner texts, less Oz, long windows, unpunctuated input, punctuation restoration
+LEARNER_SOURCES = ["duostories", "raacz_smooth", "wasona", "lipu_sona", "fingtam"]
+SOURCE_PASSES = {"oz_ketami": 2}  # v3b: Oz was over-represented (jan kiwen -> "Dorothy ...")
+LONG_P = 0.12      # v3b: windows of 5-15 sentences, so stopping after one sentence is not the safe guess
+UNPUNCT_P = 0.3    # v3b: tok->en with OCR-like input (no punctuation, one run-on line)
+PUNCT_P = 0.08     # v3b: toki pona punctuation restoration (the app's sentence splitter)
+V3C = False  # --v3c: v3b with names/sentences.py pairs instead of the 57 NetherQuartz templates
+V3C_ROWS = 36000   # generated rows used for training (one direction each)
+V3C_TEST = 400     # held-out-name rows written to test_names.jsonl
+CLEAN = False  # --clean (v4): drop wiki_parallel and pairs pair_report.py judged "bad" among machine-translated
+               # (silver) English; tag the remaining silver pairs with SILVER_TAG
+SILVER_TAG = "[mt-en] "  # prefixed to the instruction; never used at inference
+PAIR_TABLE = os.path.join(HERE, "cache", "pair_scores", "table.jsonl")
+CLEAN_LIT = False  # --clean-lit: training windows skip literature beads pair_report.py judged "bad"; a dropped bead
+                   # is a break, so no window or context spans it. dev/test are unchanged.
+PARA = False  # --para: in training works, a paragraph whose sentence split is shaky trains as one unit (the aligner's
+              # "para" bead); paragraph beads under PARA_MIN_SIM or matching FRONT_MATTER are dropped. dev/test unchanged.
+SHAKY_SIM = 0.4      # a sentence bead under this (or junk, or filtered out) makes its paragraph shaky
+PARA_MIN_SIM = 0.3
+FRONT_MATTER = re.compile(r"\bISBN\b|public domain|Project Gutenberg|\bAuthor of\b|copyright|all rights reserved", re.I)
+MAX_TOKENS = 1024    # train_mt --max-len: longer examples are silently dropped, so --para windows are fitted to it
+FIT_TOKENIZER = "Qwen/Qwen2.5-0.5B-Instruct"  # same vocabulary as the 1.5B
+KEMEKA = False  # --kemeka: lipu Kemeka sense examples in base training (held-out keywords stay in test_sense)
+KEMEKA_REPEAT = 2
 CTX_MIN_SIM = 0.0  # context only when every window and context bead aligns at least this well
 HEADS = {"jan", "ma", "soweli", "waso", "akesi", "kala", "pipi", "meli", "mije", "sewi", "toki", "kulupu",
          "tomo", "nena", "telo", "lipu", "ilo", "kasi", "mun", "musi", "nasin", "kiwen", "mama"}
@@ -121,13 +150,52 @@ def name_pairs(pairs, min_count=2, min_cos=0.3):
 
 # ---------------------------------------------------------------- example builders
 
+PUNCT_RE = re.compile(r"[.,!?;:\"“”‘’…—–]|(?<!\w)'|'(?!\w)")
+
+
+def unpunct(text):
+    """Toki pona as sitelen pona OCR gives it: no punctuation, no sentence capitals, one line.
+    Capitalized names stay capitalized."""
+    out, initial = [], True
+    for tok in text.split():
+        w = PUNCT_RE.sub(" ", tok).split()
+        for x in w:
+            out.append(x.lower() if initial and x[:1].isupper() and x.lower() in mt_data_words() else x)
+            initial = False
+        if re.search(r"[.!?:\"“”]$", tok):
+            initial = True  # the next word starts a sentence (or a quote)
+    return " ".join(out)
+
+
+def tok_sentences(text):
+    return [s for s in re.split(r"(?<=[.!?:])\s+(?=\S)", text.strip()) if s]
+
+
+def punct_example(win):
+    """Unpunctuated toki pona -> the same text punctuated, one sentence per line."""
+    sents = [s for b in win for s in tok_sentences(b["tok"])]
+    return mt_data.example("Add punctuation to this toki pona text and put each sentence on its own line.",
+                           unpunct(" ".join(sents)), "\n".join(sents), "tok-punct", tp_user=True, tp_assistant=True)
+
+
+def held_out(src, work):
+    """v3b learner sources: ~10% of works to test, ~5% to dev, by a stable hash of the work."""
+    import zlib
+    h = zlib.crc32(f"{src}/{work}".encode()) % 100
+    return "test" if h < 10 else "dev" if h < 15 else None
+
+
 def plain(src, tgt, text, target, task=None):
     return mt_data.example(mt_data.translate_prompt(src, tgt), text, target, task or f"{src}-{tgt}",
                            tp_user=src == "tok", tp_assistant=tgt == "tok")
 
 
-def window_example(src, tgt, win, ctx, glossary):
-    """win / ctx: lists of {"tok", "en"}; glossary: [(en, tok_surface)]."""
+def window_example(src, tgt, win, ctx, glossary, ocr=False):
+    """win / ctx: lists of {"tok", "en"}; glossary: [(en, tok_surface)].
+    ocr (tok->en only): the toki pona is unpunctuated and run on, and the English one paragraph."""
+    if ocr:
+        win = [{"tok": unpunct(" ".join(b["tok"] for b in win)), "en": " ".join(b["en"] for b in win)}]
+        ctx = [{"tok": unpunct(b["tok"]), "en": b["en"]} for b in ctx]
     text = "\n".join(b[src] for b in win)
     target = "\n".join(b[tgt] for b in win)
     if not ctx and not glossary:
@@ -154,25 +222,51 @@ def glossary_for(win, ctx, table, rng):
     return entries
 
 
+test_unpunct = []
+
+
 def literature(rng):
     works = defaultdict(list)
+    paras = {}
+    junk = set()
+    if CLEAN_LIT:
+        junk = {t["id"] for t in map(json.loads, open(PAIR_TABLE)) if t["kind"] == "lit" and t["verdict"] == "bad"}
     for src in LIT_SOURCES:
         path = os.path.join(LIT, f"{src}.jsonl")
         if not os.path.exists(path):
             print(f"  missing {path}")
             continue
+        cur_para = None
         for line in open(path):
             r = json.loads(line)
+            r["junk"] = pair_id(r) in junk
+            r["tok"], r["en"] = (re.sub(r"^#+\s*", "", r[k]) for k in ("tok", "en"))  # raacz markdown headings
+            # a "para" row (one paragraph bead, possibly several paragraphs on either side) is followed by the
+            # sentence beads inside it; sentence beads under the aligner's min_sim are simply absent
+            if r.get("level") == "para":
+                cur_para = r
+                paras[src, r["work_tok"], r["bead"]] = r
+            elif cur_para is not None and cur_para["work_tok"] == r["work_tok"] and r["tok"] in cur_para["tok"] \
+                    and r["en"] in cur_para["en"]:
+                r["pgroup"] = cur_para["bead"]
+            else:
+                cur_para = None
             if r.get("level", "sent") != "sent" or r["sim"] < MIN_SIM:
                 continue
             if not re.search(r"[a-z]{2}", r["tok"]) or not re.search(r"[a-z]{2}", r["en"]) or r["tok"] == r["en"]:
                 continue  # sound effects, numbers
+            if src.startswith("poki") and tp_word_share(r["tok"]) < 0.85:
+                continue  # dialect written as misspelt toki pona
+            if r.get("refs"):
+                r = {**r, "en": rng.choice(r["refs"])}  # lipu sona: "(a/b)" readings
             works[src, r["work_tok"]].append(r)
     for rows in works.values():
         rows.sort(key=lambda r: r["bead"])
     splits = {"train": [], "dev": [], "test": []}
     for key, rows in works.items():
         split = "test" if key in TEST_WORKS else "dev" if key in DEV_WORKS else "train"
+        if key[0] in LEARNER_SOURCES:
+            split = held_out(*key) or "train"
         splits[split].append((key, rows))
     missing = (TEST_WORKS | DEV_WORKS) - set(works)
     if missing:
@@ -180,12 +274,16 @@ def literature(rng):
 
     tables = {key: name_pairs([(r["tok"], r["en"]) for r in rows]) for key, rows in works.items()}
     examples = {"train": [], "dev": []}
+    n_junk, junk_rng = [0], random.Random(1)
     for split in ("train", "dev"):
         for key, rows in splits[split]:
-            for _ in range(LIT_PASSES if split == "train" else 1):
+            passes = SOURCE_PASSES.get(key[0], LIT_PASSES) if V3B else LIT_PASSES
+            for _ in range(passes if split == "train" else 1):
                 i = 0
                 while i < len(rows):
-                    if CTX_SINGLE:
+                    if V3B and rng.random() < LONG_P:
+                        k, n_ctx = rng.randint(5, 15), rng.choice([0, 0, 1])
+                    elif CTX_SINGLE:
                         # context mostly with single-sentence targets, the way the app translates line by line
                         n_ctx = rng.choice([0, 0, 1, 2, 2]) if i else 0
                         k = rng.choice([1, 1, 1, 2]) if n_ctx else rng.choice([1, 2, 3, 4])
@@ -195,9 +293,41 @@ def literature(rng):
                     ctx = rows[max(0, i - n_ctx):i]
                     if any(r["sim"] < CTX_MIN_SIM for r in win + ctx):
                         ctx = []
+                    start = len(examples[split])
                     for src, tgt in (("tok", "en"), ("en", "tok")):
-                        examples[split].append(window_example(src, tgt, win, ctx, glossary_for(win, ctx, tables[key], rng)))
+                        ocr = V3B and src == "tok" and rng.random() < UNPUNCT_P
+                        examples[split].append(window_example(src, tgt, win, ctx, glossary_for(win, ctx, tables[key], rng),
+                                                              ocr=ocr))
+                    if V3B and rng.random() < PUNCT_P:
+                        examples[split].append(punct_example(win))
+                    if split == "train" and any(r["junk"] for r in win + ctx):
+                        # rebuild without the junk beads using a separate rng, so the shared stream (and so every
+                        # other example, dev and test) is exactly what the uncleaned build gives
+                        del examples[split][start:]
+                        n_junk[0] += 1
+                        segs, cur = [], []
+                        for r in win:
+                            if r["junk"]:
+                                segs, cur = segs + [cur] * bool(cur), []
+                            else:
+                                cur.append(r)
+                        segs += [cur] * bool(cur)
+                        c = ctx[max((j + 1 for j, r in enumerate(ctx) if r["junk"]), default=0):]
+                        if win[0]["junk"]:
+                            c = []
+                        for n, seg in enumerate(segs):
+                            sc = c if n == 0 else []
+                            for src, tgt in (("tok", "en"), ("en", "tok")):
+                                ocr = V3B and src == "tok" and junk_rng.random() < UNPUNCT_P
+                                examples[split].append(window_example(
+                                    src, tgt, seg, sc, glossary_for(seg, sc, tables[key], junk_rng), ocr=ocr))
+                            if V3B and junk_rng.random() < PUNCT_P:
+                                examples[split].append(punct_example(seg))
                     i += k
+    if PARA:
+        # rebuild the training windows over paragraph-aware units with a separate rng; the loop above has already
+        # consumed the shared stream exactly as the sentence build does, so dev and every test stay identical
+        examples["train"] = para_train_windows(splits["train"], paras, tables)
     test = []
     for key, rows in splits["test"]:
         for i, r in enumerate(rows):
@@ -205,12 +335,125 @@ def literature(rng):
                          "ctx": [{"tok": c["tok"], "en": c["en"]} for c in rows[max(0, i - 2):i]],
                          "names": [[e, s] for t, (e, s) in tables[key].items()
                                    if re.search(rf"\b{re.escape(t)}\b", " ".join(c["tok"] for c in rows[max(0, i - 2):i + 1]))]})
+    if V3B:  # passages of 3-8 held-out beads as OCR gives them
+        unp = []
+        for key, rows in splits["test"]:
+            i = 0
+            while i + 3 <= len(rows):
+                k = min(rng.randint(3, 8), len(rows) - i)
+                win = rows[i:i + k]
+                unp.append({"source": key[0], "work": key[1], "i": i, "tok": unpunct(" ".join(r["tok"] for r in win)),
+                            "tok_punct": "\n".join(r["tok"] for r in win), "en": " ".join(r["en"] for r in win),
+                            "n_beads": k})
+                i += k
+        test_unpunct.extend(unp)
     n_words = {s: sum(len(r["tok"].split()) for _, rows in splits[s] for r in rows) for s in splits}
     print(f"  literature works {[len(splits[s]) for s in splits]}, tok words {n_words}, "
           f"examples train {len(examples['train'])} dev {len(examples['dev'])}, test beads {len(test)}")
+    if CLEAN_LIT:
+        n_train = sum(r["junk"] for _, rows in splits["train"] for r in rows)
+        print(f"  clean-lit: {n_train} junk beads in train works, {n_junk[0]} training windows rebuilt without them")
     sample = {f"{k[0]}/{k[1]}": v for k, v in tables.items() if k[0] in ("oz_ketami", "potter") and v}
     print("  name table sample:", {k: dict(list(v.items())[:6]) for k, v in list(sample.items())[:2]})
     return examples, test
+
+
+def para_units(key, rows, paras, stats):
+    """Training units for one work: segments (no unit spans a gap) of sentence beads or whole paragraphs."""
+    groups = defaultdict(list)
+    for r in rows:
+        groups[r.get("pgroup", ("s", r["bead"]))].append(r)
+    segs, cur = [], []
+
+    def brk():
+        nonlocal cur
+        if cur:
+            segs.append(cur)
+        cur = []
+    for pid in sorted(groups, key=lambda p: groups[p][0]["bead"]):
+        g = groups[pid]
+        p = paras.get((key[0], key[1], pid)) if not isinstance(pid, tuple) else None
+        if p is not None and (p["sim"] < PARA_MIN_SIM or FRONT_MATTER.search(p["en"])):
+            stats["para_dropped"] += 1
+            stats["sent_in_dropped"] += len(g)
+            brk()
+            continue
+        # shaky: a sentence bead is weak or junk, or the beads that survived don't cover the whole paragraph
+        shaky = p is not None and (sum(len(r["tok"].split()) for r in g) < len(p["tok"].split())
+                                   or sum(len(r["en"].split()) for r in g) < len(p["en"].split())
+                                   or any(r["sim"] < SHAKY_SIM or r["junk"] for r in g))
+        if p is not None and shaky:
+            cur.append({"tok": p["tok"], "en": p["en"], "sim": p["sim"], "junk": False, "para": True,
+                        "sents": [r for r in g if not r["junk"]]})
+            stats["para_units"] += 1
+            stats["sent_replaced"] += len(g)
+            continue
+        for r in g:
+            if r["junk"] or FRONT_MATTER.search(r["en"]):
+                stats["sent_dropped"] += 1
+                brk()
+            else:
+                cur.append(r)
+                stats["sent_units"] += 1
+    brk()
+    return segs
+
+
+def para_train_windows(train_works, paras, tables):
+    from transformers import AutoTokenizer
+    enc = mt_data.ChatEncoder(AutoTokenizer.from_pretrained(FIT_TOKENIZER), max_len=MAX_TOKENS)
+    fits = lambda exs: all(enc.encode(e) is not None for e in exs)  # noqa: E731
+    rng, out, stats = random.Random(2), [], Counter()
+
+    def make(win, ctx, key):
+        exs = []
+        for src, tgt in (("tok", "en"), ("en", "tok")):
+            ocr = V3B and src == "tok" and rng.random() < UNPUNCT_P
+            exs.append(window_example(src, tgt, win, ctx, glossary_for(win, ctx, tables[key], rng), ocr=ocr))
+        if V3B and rng.random() < PUNCT_P:
+            exs.append(punct_example(win))
+        return exs
+
+    for key, rows in train_works:
+        segs = []
+        for seg in para_units(key, rows, paras, stats):
+            unit_list = []
+            for u in seg:  # a paragraph too long to fit on its own falls back to its sentence beads
+                if u.get("para") and not fits([plain("tok", "en", u["tok"], u["en"]), plain("en", "tok", u["en"], u["tok"])]):
+                    stats["para_too_long"] += 1
+                    unit_list += u["sents"]
+                else:
+                    unit_list.append(u)
+            segs.append(unit_list)
+        passes = SOURCE_PASSES.get(key[0], LIT_PASSES) if V3B else LIT_PASSES
+        for _ in range(passes):
+            for seg in segs:
+                i = 0
+                while i < len(seg):
+                    if V3B and rng.random() < LONG_P:
+                        k, n_ctx = rng.randint(5, 15), rng.choice([0, 0, 1])
+                    elif CTX_SINGLE:
+                        n_ctx = rng.choice([0, 0, 1, 2, 2]) if i else 0
+                        k = rng.choice([1, 1, 1, 2]) if n_ctx else rng.choice([1, 2, 3, 4])
+                    else:
+                        k, n_ctx = rng.choice([1, 1, 2, 2, 3, 4]), rng.choice([0, 0, 1, 2])
+                    win = seg[i:i + k]
+                    ctx = seg[max(0, i - n_ctx):i]
+                    if any(r["sim"] < CTX_MIN_SIM for r in win + ctx):
+                        ctx = []
+                    exs = make(win, ctx, key)
+                    while not fits(exs) and (ctx or len(win) > 1):  # shrink: context first, then the window's tail
+                        stats["windows_shrunk"] += 1
+                        ctx, win = (ctx[1:], win) if ctx else (ctx, win[:-1])
+                        exs = make(win, ctx, key)
+                    if not fits(exs):
+                        stats["windows_still_too_long"] += 1
+                    stats["windows"] += 1
+                    stats["windows_with_para"] += any(b.get("para") for b in win)
+                    out += exs
+                    i += len(win)
+    print(f"  para: {dict(stats)}, training examples {len(out)}")
+    return out
 
 
 def synthetic_people(rng, synth):
@@ -231,28 +474,137 @@ def synthetic_people(rng, synth):
     return person
 
 
+def pair_id(r):
+    """Same id as score_pairs.rid (source, tok, en of the corpus row)."""
+    import hashlib
+    return hashlib.sha1(f"{r['source']}\t{r['tok']}\t{r['en']}".encode()).hexdigest()[:16]
+
+
 def parallel(rng, person):
     rows = [r for r in mt_data.load_jsonl("parallel.jsonl") if r["split"] == "train" and r["en"]]
+    bad = set()
+    if CLEAN:
+        bad = {t["id"] for t in map(json.loads, open(PAIR_TABLE)) if t["kind"] == "par" and t["verdict"] == "bad"}
     table = name_pairs([(r["tok"], r["en"]) for r in rows if r["source"].startswith("tatoeba")], min_count=5)
     jan = {t: e for t, (e, surf) in table.items() if surf.startswith("jan ")}
     print(f"  tatoeba name pairs: {len(jan)}, e.g. {dict(list(jan.items())[:10])}")
     rng.shuffle(rows)
     rows = rows[:PARALLEL_ROWS]
-    out, swapped, counts = [], 0, Counter()
+    alts, norm_key, split = ({}, None, {})
+    if V3:
+        alts, norm_key = tatoeba_alts()
+        split = {norm_key(r["tok"]): r["split"] for r in mt_data.load_jsonl("parallel.jsonl")}
+    out, swapped, counts, n_extra = [], 0, Counter(), 0
+    dropped, tagged = Counter(), 0
     for r in rows:
         tok, en = r["tok"], r["en"]
+        # extra gold English references (v3), only for train-split Tatoeba sentences
+        extra = [e for e in alts.get(norm_key(tok), []) if e != en] if alts and r["source"] == "tatoeba" \
+            and split.get(norm_key(tok)) == "train" else []
         if r["source"].startswith("tatoeba"):
             for t, e in jan.items():
                 if re.search(rf"\bjan {t}\b", tok) and re.search(rf"\b{re.escape(e)}\b", en) and rng.random() < 0.9:
                     new_en, new_tok, _, _ = person(full=False)
                     tok = re.sub(rf"\bjan {t}\b", f"jan {new_tok}", tok)
                     en = re.sub(rf"\b{re.escape(e)}\b", new_en, en)
+                    extra = [re.sub(rf"\b{re.escape(e)}\b", new_en, x) for x in extra]  # same person in every reference
                     swapped += 1
+        # filtering happens after the name swap so the random stream (and every other row) matches the uncleaned build
+        if CLEAN and r["source"] == "wiki_parallel":
+            dropped["wiki_parallel"] += 1
+            continue
+        silver = r["en_quality"] == "silver"
+        if CLEAN and silver and pair_id(r) in bad:
+            dropped[f"{r['source']}/bad"] += 1
+            continue
         counts.update(re.findall(r"\b(?:Tom|Mary|John|Alice)\b", en))
-        out.append(plain("tok", "en", tok, en))
-        out.append(plain("en", "tok", en, tok))
-    print(f"  parallel rows {len(rows)}, names swapped {swapped}, remaining stock names {dict(counts)}")
+        pair = [plain("tok", "en", tok, en), plain("en", "tok", en, tok)]
+        if CLEAN and silver:
+            for e in pair:
+                e["prompt"] = SILVER_TAG + e["prompt"]
+            tagged += 1
+        out += pair
+        for x in extra:
+            out.append(plain("tok", "en", tok, x))
+            out.append(plain("en", "tok", x, tok))
+            counts.update(re.findall(r"\b(?:Tom|Mary|John|Alice)\b", x))
+            n_extra += 1
+    print(f"  parallel rows {len(rows)}, names swapped {swapped}, remaining stock names {dict(counts)}"
+          + (f", extra references {n_extra}" if V3 else ""))
+    if CLEAN:
+        print(f"  clean: dropped {dict(dropped)}, silver-tagged {tagged} rows")
     return out
+
+
+def tp_word_share(text):
+    """Share of lower-case words that are toki pona dictionary words (names are capitalized)."""
+    words = re.findall(r"\b[a-z]+\b", text)
+    return sum(w in mt_data_words() for w in words) / len(words) if words else 0.0
+
+
+def tatoeba_alts():
+    """{norm tok: [all gold English translations]} from the raw Tatoeba links. corpus/parallel.jsonl keeps
+    one English sentence per toki pona sentence; the others are the "several valid readings"."""
+    import bz2, csv
+    sys.path.insert(0, os.path.join(HERE, "..", "tp-dataset"))
+    from build_corpus import norm_key, read_tatoeba
+    tok, en = read_tatoeba("tok"), read_tatoeba("eng")
+    raw = os.path.join(HERE, "..", "tp-dataset", "corpus", "raw", "tatoeba", "tok-eng_links.tsv.bz2")
+    out = defaultdict(list)
+    with bz2.open(raw, "rt") as f:
+        for a, b in csv.reader(f, delimiter="\t"):
+            a, b = int(a), int(b)
+            if a in tok and b in en and en[b] not in out[norm_key(tok[a])]:
+                out[norm_key(tok[a])].append(en[b])
+    return out, norm_key
+
+
+def tatoeba_multiref_test():
+    """Held-out Tatoeba sentences with >= 2 English translations: test_multiref.jsonl {tok, refs}."""
+    alts, norm_key = tatoeba_alts()
+    test = [r for r in mt_data.load_jsonl("parallel.jsonl") if r["split"] == "test" and r["source"] == "tatoeba"]
+    rows, seen = [], set()
+    for r in test:
+        k = norm_key(r["tok"])
+        if len(alts.get(k, [])) >= 2 and k not in seen:
+            seen.add(k)
+            rows.append({"tok": r["tok"], "refs": alts[k]})
+    return rows
+
+
+DISCORD = os.path.join(HERE, "..", "discord", "data")
+DISCORD_OFF = 0.15   # same cut as discord/build_dataset.py (judge "off" below this score is dropped)
+
+
+def discord(rng, test_share=0.15):
+    """kama sona translation challenges: every accepted toki pona answer to an English prompt, both directions.
+    Challenges are split by id; returns (train examples, test rows {en, refs})."""
+    judged = {}
+    for line in open(os.path.join(DISCORD, "tok_judgments.jsonl")):
+        j = json.loads(line)
+        judged[j["challenge"], j["tok"]] = j
+    rows = [json.loads(line) for line in open(os.path.join(DISCORD, "pairs.jsonl"))]
+    rows = [r for r in rows if r["kind"] in ("translation", "reverse")]
+    kept = []
+    for r in rows:
+        j = judged.get((r["challenge"], r["tok"]))
+        if j and j["verdict"] == "off" and j["score"] < DISCORD_OFF:
+            continue
+        if tp_word_share(r["tok"]) < 0.8:
+            continue
+        kept.append(r)
+    test_ids = {c for c in {r["challenge"] for r in kept} if zlib_hash(c) % 100 < test_share * 100}
+    train, by_challenge = [], defaultdict(list)
+    for r in kept:
+        if r["challenge"] in test_ids:
+            by_challenge[r["challenge"], r["en"]].append(r["tok"])
+            continue
+        train.append(plain("en", "tok", r["en"], r["tok"]))
+        train.append(plain("tok", "en", r["tok"], r["en"]))
+    test = [{"challenge": c, "en": en, "refs": toks} for (c, en), toks in by_challenge.items()]
+    print(f"  discord: {len(kept)}/{len(rows)} answers kept, train examples {len(train)}, "
+          f"test challenges {len(test)} ({sum(len(t['refs']) for t in test)} answers)")
+    return train, test
 
 
 def name_templates():
@@ -319,6 +671,45 @@ def names(rng, person, synth):
             out.append(window_example("tok", "en", copy, [], []))
     print(f"  name examples {len(out)} from {len(templates)} templates")
     return out
+
+
+def copy_names(en_lines, names):
+    """English with each person's name as written in toki pona (no glossary: never anglicize a name
+    the model cannot know); places keep their English names, which are a fixed, learnable table."""
+    out = []
+    for line in en_lines:
+        for n in names:
+            if n["type"] != "PERSON":
+                continue
+            line = re.sub(rf"\b{re.escape(n['en'])}\b", n["tok"][4:], line)
+            if "short" in n:
+                line = re.sub(rf"\b{re.escape(n['short']['en'])}\b", n["short"]["tok"][4:], line)
+        out.append(line)
+    return out
+
+
+def names_v3c(rng):
+    """Generated name sentences (../tp-dataset/names/sentences.py): typed slots, 1-4 sentences,
+    grammatical by construction. Half get a Names: glossary of the people in them."""
+    rows = [json.loads(line) for line in open(os.path.join(NAMES, "sentences.jsonl"))]
+    train = [r for r in rows if r["split"] == "train"]
+    test = [r for r in rows if r["split"] == "test"]
+    rng.shuffle(train)
+    rng.shuffle(test)
+    out = []
+    for r in train[:V3C_ROWS]:
+        people = [n for n in r["names"] if n["type"] == "PERSON"]
+        glossary = [(n["en"], n["tok"]) for n in people] if people and rng.random() < NAMES_P else []
+        if rng.random() < 0.5:
+            win = [{"tok": t, "en": e} for t, e in zip(r["tok"], r["en"])]
+            out.append(window_example("en", "tok", win, [], glossary))
+        else:
+            en = r["en"] if glossary else copy_names(r["en"], people)
+            win = [{"tok": t, "en": e} for t, e in zip(r["tok"], en)]
+            out.append(window_example("tok", "en", win, [], glossary, ocr=len(win) > 1 and rng.random() < 0.15))
+    print(f"  generated name examples {len(out)} (of {len(train)} train rows), test rows {min(V3C_TEST, len(test))}")
+    return out, [{**r, "en_copy": copy_names(r["en"], [n for n in r["names"] if n["type"] == "PERSON"])}
+                 for r in test[:V3C_TEST]]
 
 
 def dictionary_and_mono(rng):
@@ -403,7 +794,7 @@ def write_sense_test():
 
 
 def main():
-    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM
+    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, LIT_SOURCES
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--ft", action="store_true")
@@ -412,7 +803,26 @@ def main():
     ap.add_argument("--parallel-rows", type=int, default=PARALLEL_ROWS, help="0 = all")
     ap.add_argument("--ctx-single", action="store_true", help="context mostly with 1-sentence targets")
     ap.add_argument("--ctx-min-sim", type=float, default=CTX_MIN_SIM)
+    ap.add_argument("--v3", action="store_true", help="add poki Lapo, Tatoeba extra references and Discord")
+    ap.add_argument("--v3b", action="store_true", help="v3 + learner texts, less Oz, long windows, OCR-like "
+                                                      "input and punctuation restoration")
+    ap.add_argument("--v3c", action="store_true", help="v3b with generated name sentences (names/sentences.py)")
+    ap.add_argument("--kemeka", action="store_true", help="add lipu Kemeka sense examples (train keywords only)")
+    ap.add_argument("--clean", action="store_true", help="v4: drop wiki_parallel and bad silver pairs, tag silver")
+    ap.add_argument("--clean-lit", action="store_true", help="skip literature beads judged bad (training only)")
+    ap.add_argument("--para", action="store_true", help="shaky paragraphs train whole; drop front matter (training only)")
     args = ap.parse_args()
+    CLEAN = args.clean
+    CLEAN_LIT = args.clean_lit
+    PARA = args.para
+    KEMEKA = args.kemeka
+    V3C = args.v3c
+    V3B = args.v3b or V3C
+    V3 = args.v3 or V3B
+    if V3B:
+        LIT_SOURCES = LIT_SOURCES + LEARNER_SOURCES
+    if V3:
+        LIT_SOURCES = LIT_SOURCES + ["poki", "poki_exact"]
     rng = random.Random(0)
     if args.ft:
         finetune(rng, base=args.out)
@@ -428,12 +838,34 @@ def main():
     print("parallel:")
     par = parallel(rng, person)
     print("names:")
-    nm = names(rng, person, synth)
+    if V3C:
+        nm, test_names = names_v3c(rng)
+    else:
+        nm = names(rng, person, synth)
     misc = dictionary_and_mono(rng)
+    extra_tests = {}
+    if V3:
+        print("discord:")
+        disc, extra_tests["test_discord"] = discord(rng)
+        misc += disc
+        extra_tests["test_multiref"] = tatoeba_multiref_test()
+    if KEMEKA:
+        ktrain, _ = kemeka_split()
+        kem = [plain(a, b, r[a], r[b], f"{a}-{b}-sense") for r in ktrain for _ in range(KEMEKA_REPEAT)
+               for a, b in (("en", "tok"), ("tok", "en"))]
+        misc += kem
+        print(f"  kemeka: {len(ktrain)} train examples ({len({r['keyword'] for r in ktrain})} keywords), "
+              f"{len(kem)} training rows")
+    if V3B:
+        extra_tests["test_unpunct"] = test_unpunct
+        print(f"  unpunctuated passages test: {len(test_unpunct)}")
+        print(f"  tatoeba multi-reference test: {len(extra_tests['test_multiref'])} sentences")
+    if V3C:
+        extra_tests["test_names"] = test_names
     train = lit["train"] + par + nm + misc
     rng.shuffle(train)
     dev = lit["dev"] + [e for e in mt_data.build_examples("dev") if e["task"] in ("tok-en", "en-tok")][:600]
-    for name, rows in (("train", train), ("dev", dev), ("test_lit", test)):
+    for name, rows in (("train", train), ("dev", dev), ("test_lit", test), *extra_tests.items()):
         with open(os.path.join(OUT, f"{name}.jsonl"), "w") as f:
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
