@@ -229,7 +229,8 @@ def main():
         if args.limit:
             urows = urows[:args.limit]
         with open(os.path.join(args.run_dir, "run.json")) as f:
-            punct_trained = "v3b" in json.load(f)["args"].get("data", "")
+            # every build from v3b on has the tok-punct task (the old check matched only "v3b")
+            punct_trained = bool(re.match(r"v3[b-z]|v[4-9]", json.load(f)["args"].get("data") or ""))
         report.update(unpunct_suite(model, encoder, urows, samples, punct_trained))
         flush()
     mr_path = os.path.join(data_dir, "test_multiref.jsonl")
@@ -242,7 +243,7 @@ def main():
     flush()
 
 
-def sequential(model, encoder, passages):
+def sequential(model, encoder, passages, **decode):
     """passages: lists of toki pona sentences. Each sentence is translated with the passage's two
     previous sentences and their translations (the model's own) as context; all passages advance
     one sentence per batch."""
@@ -252,7 +253,7 @@ def sequential(model, encoder, passages):
         exs = [window_example("tok", "en", [{"tok": passages[i][j], "en": ""}],
                               [{"tok": passages[i][m], "en": outs[i][m]} for m in range(max(0, j - 2), j)], [])
                for i in idx]
-        for i, h in zip(idx, generate(model, encoder, exs, False)):
+        for i, h in zip(idx, generate(model, encoder, exs, False, **decode)):
             outs[i].append(h)
     return [" ".join(o) for o in outs]
 

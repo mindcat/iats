@@ -42,15 +42,17 @@ def load_run(run_dir, device="cuda"):
 
 
 @torch.no_grad()
-def translate(model, encoder, src, tgt, texts, batch_size=48, max_new_tokens=192):
+def translate(model, encoder, src, tgt, texts, batch_size=48, max_new_tokens=192, **decode):
     prompt = mt_data.translate_prompt(src, tgt)
     exs = [{"prompt": prompt, "text": t, "tp_user": src == "tok"} for t in texts]
-    return generate(model, encoder, exs, tgt == "tok", batch_size, max_new_tokens)
+    return generate(model, encoder, exs, tgt == "tok", batch_size, max_new_tokens, **decode)
 
 
 @torch.no_grad()
-def generate(model, encoder, exs, tgt_is_tok, batch_size=48, max_new_tokens=192):
-    """Greedy decoding of chat examples (plain or context-window "parts"), sorted by length."""
+def generate(model, encoder, exs, tgt_is_tok, batch_size=48, max_new_tokens=192, no_repeat_ngram=0, len_cap=None):
+    """Greedy decoding of chat examples (plain or context-window "parts"), sorted by length.
+    no_repeat_ngram: forbid repeating any token n-gram (0 = off).
+    len_cap: cut each output at len_cap x its own source tokens + 8 (None = only the batch-level 3x cap)."""
     tok = encoder.tok
     tok.padding_side = "left"
     pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
@@ -70,10 +72,13 @@ def generate(model, encoder, exs, tgt_is_tok, batch_size=48, max_new_tokens=192)
         src_len = max(len(prompts[i]) - prompt_overhead for i in idx)
         cap = min(max_new_tokens, 3 * max(src_len, 8) + 24)
         gen = model.generate(input_ids=ids, attention_mask=attn, max_new_tokens=cap, do_sample=False,
-                             pad_token_id=pad, suppress_tokens=None if tgt_is_tok else tp_only)
+                             pad_token_id=pad, suppress_tokens=None if tgt_is_tok else tp_only,
+                             no_repeat_ngram_size=no_repeat_ngram or None)
         for i, row in zip(idx, gen[:, n:].tolist()):
             stop = [k for k, t in enumerate(row) if t in encoder.stop_ids]
             row = row[:stop[0]] if stop else row
+            if len_cap:
+                row = row[:int(len_cap * max(len(prompts[i]) - prompt_overhead, 4)) + 8]
             results[i] = encoder.decode_tok(row) if tgt_is_tok else tok.decode(row, skip_special_tokens=True).strip()
     return [results[i] for i in range(len(exs))]
 
