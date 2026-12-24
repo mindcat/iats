@@ -112,7 +112,7 @@ def restore_quotes(en, neutral):
 def reparse():
     """Re-read stored raw answers with the lenient parser; drop rows still without output so rewrite retries them."""
     path = os.path.join(OUT, "rewrites.jsonl")
-    rows = [json.loads(l) for l in open(path + ".bak" if os.path.exists(path + ".bak") else path)]
+    rows = [json.loads(l) for l in open(path)]
     fixed = kept = dropped = 0
     out = []
     for r in rows:
@@ -126,12 +126,12 @@ def reparse():
             continue
         kept += 1
         out.append(r)
-    if not os.path.exists(path + ".bak"):
-        os.replace(path, path + ".bak")
+    bak = f"{path}.bak.{time.strftime('%Y%m%d-%H%M%S')}"
+    os.replace(path, bak)
     with open(path, "w") as f:
         for r in out:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    print(f"reparse: {fixed} recovered, {dropped} dropped for retry, {kept} kept (backup {path}.bak)")
+    print(f"reparse: {fixed} recovered, {dropped} dropped for retry, {kept} kept (backup {bak})")
 
 
 def rewrite():
