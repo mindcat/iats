@@ -29,7 +29,9 @@ NEUTRAL_WORDS = {"they", "them", "their", "theirs", "themselves", "themself", "p
                  "sibling", "siblings", "spouse", "spouses", "partner", "partners", "relative", "relatives",
                  "ruler", "rulers", "monarch", "royal", "noble", "server", "actor", "officer", "adult", "adults",
                  "someone", "everyone", "friend", "friends", "are", "were", "have", "do", "go", "say", "seem", "'re",
-                 "'ve", "is", "was", "has", "does", "goes", "says", "seems", "'s"}
+                 "'ve", "is", "was", "has", "does", "goes", "says", "seems", "'s",
+                 "'t", "'d", "'ll", "'m", "don", "doesn", "aren", "isn", "weren", "wasn", "haven", "hasn", "fisher",
+                 "fishers", "cry", "cries", "want", "wants", "like", "likes", "need", "needs", "know", "knows"}
 
 
 def key(en):
@@ -225,7 +227,26 @@ def rewrite_api():
 
 
 def words(s):
-    return re.findall(r"[A-Za-z']+", s.lower())
+    # contractions and possessives split off ("he's" -> "he", "'s"; "doesn't" -> "doesn", "'t") so "he's -> they're"
+    # is a gender change, not an "other change"
+    return re.findall(r"[a-z]+|'(?:s|t|d|ll|m|re|ve)\b", s.lower().replace("’", "'"))
+
+
+# Gendered words that may legitimately stay in a neutral rewrite: "miss" the verb, a title that is part of a name the
+# prompt says to keep ("Aunt Em", "King Lear", "Mr. Fox"), and the title character "the little prince".
+TITLE_NAME = re.compile(r"\b(?:Aunt|Uncle|Mr|Mrs|Ms|Miss|King|Queen|Prince|Princess|Sir|Lady|Lord|Madam)\.?\s+[A-Z][a-z]")
+LITTLE_PRINCE = re.compile(r"\blittle prince\b", re.I)
+
+
+def residual_gender(text):
+    keep = [m.span() for m in TITLE_NAME.finditer(text)] + [m.span() for m in LITTLE_PRINCE.finditer(text)]
+    out = []
+    for m in GENDERED.finditer(text):
+        w = m.group(0)
+        if w == "miss" or any(a <= m.start() < b for a, b in keep):
+            continue
+        out.append(w)
+    return out
 
 
 def check(en, neutral):
@@ -233,9 +254,9 @@ def check(en, neutral):
     if not neutral:
         return ["no output"]
     why = []
-    left = [w for w in GENDERED.findall(neutral)]
+    left = residual_gender(neutral)
     if left:
-        why.append("still gendered: " + " ".join(w if isinstance(w, str) else w[0] for w in left))
+        why.append("still gendered: " + " ".join(left))
     a, b = words(en), words(neutral)
     if not 0.8 <= (len(b) + 1) / (len(a) + 1) <= 1.25:
         why.append("length changed")
