@@ -233,6 +233,10 @@ def main():
             punct_trained = bool(re.match(r"v3[b-z]|v[4-9]", json.load(f)["args"].get("data") or ""))
         report.update(unpunct_suite(model, encoder, urows, samples, punct_trained))
         flush()
+    num_path = os.path.join(data_dir, "test_numbers.jsonl")
+    if "numbers" not in skip and os.path.exists(num_path):
+        report.update(numbers_suite(model, encoder, [json.loads(line) for line in open(num_path)], samples))
+        flush()
     mr_path = os.path.join(data_dir, "test_multiref.jsonl")
     if "multiref" not in skip and os.path.exists(mr_path):
         mrows = [json.loads(line) for line in open(mr_path)]
@@ -241,6 +245,81 @@ def main():
         samples["multiref"] = [{"tok": r["tok"], "hyp": h, "refs": r["refs"]} for r, h in list(zip(mrows, hyps))[:40]]
         print("multiref", report["multiref/tok-en"], flush=True)
     flush()
+
+
+EN_UNITS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen "
+                                        "fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+EN_TENS = {w: 10 * (i + 2) for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split())}
+EN_ORD = {"first": 1, "second": 2, "third": 3, "fifth": 5, "eighth": 8, "ninth": 9, "twelfth": 12}
+TP_NUM = {"ale": 100, "ali": 100, "mute": 20, "luka": 5, "tu": 2, "wan": 1}
+
+
+def en_numbers(s):
+    """Every number in an English sentence: digits, number words ("twenty-one"), ordinals ("ninth", "21st")."""
+    out, cur = [], None
+    for w in re.findall(r"\d+|[a-z]+", s.lower().replace("-", " ")):
+        if w.isdigit():
+            out.append(int(w)); cur = None
+            continue
+        w = EN_ORD.get(w, w)
+        if isinstance(w, int):
+            out.append((cur or 0) + w if cur and cur % 10 == 0 else w); cur = None
+            continue
+        if w.endswith("ieth") and w[:-4] + "y" in EN_TENS:  # twentieth
+            w = w[:-4] + "y"
+        elif w.endswith("th") and w[:-2] in EN_UNITS:  # sixth, seventeenth
+            w = w[:-2]
+        if w == "hundred" and cur:
+            cur *= 100
+        elif w in EN_TENS:
+            if cur is not None:
+                out.append(cur)
+            cur = EN_TENS[w]
+        elif w in EN_UNITS:
+            cur = (cur or 0) + EN_UNITS[w] if cur and cur % 10 == 0 else EN_UNITS[w]
+            if cur < 20 or cur % 10:
+                out.append(cur); cur = None
+        elif cur is not None:
+            out.append(cur); cur = None
+    if cur is not None:
+        out.append(cur)
+    return out
+
+
+def tp_numbers(s):
+    """Numbers in toki pona: digits, and runs of number words after "nanpa" or a noun (nasin nanpa pona).
+    A lone "mute"/"ale" is "many"/"all", not 20/100, so it is not counted."""
+    out = []
+    for m in re.finditer(r"\d+|(?:\b(?:ale|ali|mute|luka|tu|wan)\b\s*)+", s):
+        run = m.group(0).strip()
+        if run.isdigit():
+            out.append(int(run))
+        elif run not in ("mute", "ale", "ali") or s[:m.start()].rstrip().endswith("nanpa"):  # nanpa mute = 20th
+            out.append(sum(TP_NUM[w] for w in run.split()))
+    return out
+
+
+def numbers_suite(model, encoder, rows, samples):
+    """test_numbers.jsonl (tp-dataset/numbers): chrF++ and number accuracy (the output has the right number)
+    per direction, each direction only on rows generated for it."""
+    report = {}
+    for src, tgt in (("tok", "en"), ("en", "tok")):
+        rs = [r for r in rows if r["dir"] in ("both", f"{src}-{tgt}")]
+        hyps = translate(model, encoder, src, tgt, [r[src] for r in rs])
+        find = en_numbers if tgt == "en" else tp_numbers
+        # n == 0: a vague amount ("many", "all the" / mute, ale): right when the output has no number at all
+        ok = [(r["n"] in find(h) or (r["n"] == 1 and tgt == "en" and re.search(r"\b(a|an)\b", h, re.I) is not None))
+              if r["n"] else not find(h) for r, h in zip(rs, hyps)]
+        by_kind = {}
+        for k in sorted({r["kind"] for r in rs}):
+            idx = [i for i, r in enumerate(rs) if r["kind"] == k]
+            by_kind[k] = round(sum(ok[i] for i in idx) / len(idx), 4)
+        report[f"numbers/{src}-{tgt}"] = {**score(hyps, [r[tgt] for r in rs], tgt),
+                                          "number_acc": round(sum(ok) / len(ok), 4), "by_kind": by_kind}
+        samples[f"numbers/{src}-{tgt}"] = [{"src": r[src], "ref": r[tgt], "hyp": h, "ok": o}
+                                           for r, h, o in list(zip(rs, hyps, ok))[:30]]
+        print(f"numbers/{src}-{tgt}", report[f"numbers/{src}-{tgt}"], flush=True)
+    return report
 
 
 def sequential(model, encoder, passages, **decode):

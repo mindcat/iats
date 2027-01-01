@@ -19,10 +19,11 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "cache", "neutral")
+# NEUTRAL_DIR: a separate working directory, e.g. cache/neutral_test for the test-reference rewrite
+OUT = os.path.join(HERE, os.environ.get("NEUTRAL_DIR", os.path.join("cache", "neutral")))
 LIT = os.path.join(HERE, "..", "tp-dataset", "literature", "aligned")
 sys.path.insert(0, HERE)
-from gender_check import GENDERED, MARKED  # noqa: E402
+from gender_check import GENDERED, MARKED, residual_gender  # noqa: E402
 
 NEUTRAL_WORDS = {"they", "them", "their", "theirs", "themselves", "themself", "person", "people", "child", "children",
                  "kid", "kids", "parent", "parents", "grandparent", "grandparents", "grandchild", "grandchildren",
@@ -74,6 +75,36 @@ def collect():
             f.write(json.dumps(t, ensure_ascii=False) + "\n")
     from collections import Counter
     print(len(todo), Counter(t["source"].split("/")[0] for t in todo))
+
+
+def collect_test():
+    """Test references for neutral scoring: tok->en references of the trusted set and test_lit whose toki pona
+    has no mije/meli. Run with NEUTRAL_DIR=cache/neutral_test so nothing mixes with the training table
+    (build_v2 --neutral reads cache/neutral only)."""
+    assert os.path.basename(OUT) != "neutral", "set NEUTRAL_DIR=cache/neutral_test"
+    seen, todo = set(), []
+    for path, src in ((os.path.join(HERE, "cache", "trusted", "test_trusted.jsonl"), "trusted"),
+                      (os.path.join(HERE, "cache", "v4e", "test_lit.jsonl"), "test_lit")):
+        for r in map(json.loads, open(path)):
+            for en in ([r["en"]] if r.get("en") else []) + list(r.get("refs") or []):
+                k = key(en)
+                if k and k not in seen and not MARKED.search(r["tok"]) and residual_gender(en):
+                    seen.add(k)
+                    todo.append({"en": k, "tok": r["tok"].strip(), "source": src})
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "todo.jsonl"), "w") as f:
+        for t in todo:
+            f.write(json.dumps(t, ensure_ascii=False) + "\n")
+    from collections import Counter
+    print(len(todo), Counter(t["source"] for t in todo))
+
+
+def neutral_refs(directory=None):
+    """{normalized English: accepted neutral rewrite} from a validated table (default: cache/neutral_test)."""
+    path = os.path.join(directory or os.path.join(HERE, "cache", "neutral_test"), "table.jsonl")
+    if not os.path.exists(path):
+        return {}
+    return {r["en"]: r["neutral"] for r in map(json.loads, open(path)) if r["accepted"]}
 
 
 PROMPT = """toki pona marks gender only with the words "mije" (male) and "meli" (female). The toki pona below has
@@ -243,23 +274,6 @@ def words(s):
     return re.findall(r"[a-z]+|'(?:s|t|d|ll|m|re|ve)\b", s.lower().replace("’", "'"))
 
 
-# Gendered words that may legitimately stay in a neutral rewrite: "miss" the verb, a title that is part of a name the
-# prompt says to keep ("Aunt Em", "King Lear", "Mr. Fox"), and the title character "the little prince".
-TITLE_NAME = re.compile(r"\b(?:Aunt|Uncle|Mr|Mrs|Ms|Miss|King|Queen|Prince|Princess|Sir|Lady|Lord|Madam)\.?\s+[A-Z][a-z]")
-LITTLE_PRINCE = re.compile(r"\blittle prince\b", re.I)
-
-
-def residual_gender(text):
-    keep = [m.span() for m in TITLE_NAME.finditer(text)] + [m.span() for m in LITTLE_PRINCE.finditer(text)]
-    out = []
-    for m in GENDERED.finditer(text):
-        w = m.group(0)
-        if w == "miss" or any(a <= m.start() < b for a, b in keep):
-            continue
-        out.append(w)
-    return out
-
-
 def check(en, neutral):
     """Reasons the rewrite is rejected (empty list = accepted)."""
     if not neutral:
@@ -308,4 +322,4 @@ def validate():
 
 
 if __name__ == "__main__":
-    {"collect": collect, "rewrite": rewrite, "reparse": reparse, "rewrite-api": rewrite_api, "validate": validate}[sys.argv[1]]()
+    {"collect": collect, "rewrite": rewrite, "reparse": reparse, "collect-test": collect_test, "rewrite-api": rewrite_api, "validate": validate}[sys.argv[1]]()

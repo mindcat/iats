@@ -15,12 +15,24 @@ GENDERED = re.compile(r"\b(he|him|his|himself|she|her|hers|herself|man|men|woman
                       r"queens?|princes?|princess(es)?|gentlem[ae]n|lad(y|ies)|sir|madam|mr|mrs|miss|ms|"
                       r"boyfriends?|girlfriends?|actress|waitress|businessm[ae]n|policem[ae]n)\b", re.I)
 MARKED = re.compile(r"\b(mije|meli)\b")
+# Gendered words that are not a gender guess: "miss" the verb, a title that is part of a name ("Aunt Em",
+# "King Lear", "Mr. Fox"), and the title character "the little prince". Shared with neutralize.py validation.
+TITLE_NAME = re.compile(r"\b(?:Aunt|Uncle|Mr|Mrs|Ms|Miss|King|Queen|Prince|Princess|Sir|Lady|Lord|Madam)\.?\s+[A-Z][a-z]")
+LITTLE_PRINCE = re.compile(r"\blittle prince\b", re.I)
+
+
+def residual_gender(text):
+    """Gendered words in text that state a gender (see above for what is let through)."""
+    keep = [m.span() for m in TITLE_NAME.finditer(text)] + [m.span() for m in LITTLE_PRINCE.finditer(text)]
+    return [m.group(0) for m in GENDERED.finditer(text)
+            if m.group(0) != "miss" and not any(a <= m.start() < b for a, b in keep)]
 
 
 def rate(pairs):
-    """pairs: (tok source, english). Share of unmarked sources whose English is gendered."""
+    """pairs: (tok source, english). Share of unmarked sources whose English states a gender.
+    (2026-12-31: names with titles and "miss" the verb no longer count; earlier numbers used the bare regex.)"""
     un = [(t, e) for t, e in pairs if not MARKED.search(t)]
-    return sum(bool(GENDERED.search(e)) for _, e in un) / max(1, len(un)), len(un)
+    return sum(bool(residual_gender(e)) for _, e in un) / max(1, len(un)), len(un)
 
 
 def main():
