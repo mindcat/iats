@@ -154,11 +154,57 @@ Dates are commit or session dates.
   mindcat/tp-dataset, with the user's OK.
 - **This logbook** started.
 
+## 2026-12-31: data problems, names, eval (Claude; CPU only, the GPU was busy with Gregg)
+
+- **Junk scan** (`4064083`). New `scan_junk.py` flags pairs by heuristic: other scripts, URLs and credits, lists,
+  untranslated copies, toki pona in the English or English in the toki pona, 4x length mismatches.
+  - Real junk reaching v4e training:
+    - 39 duostories beads with **Spanish** on the toki pona side
+    - Pepper&Carrot credits, license and Patreon pages
+    - potter beads aligned to a Transcriber's Note or ISBN front matter
+    - fingtam beads with English audio-link text as "toki pona"
+    - loose retellings (poki, Oz, jan Ne, Siddhartha), where one short toki pona sentence faces a whole English
+      paragraph. For tok→en these teach hallucination.
+  - New flag `--junk` marks these beads as junk. 590 beads; standalone junk pairs go 137 → 0; dev and test unchanged.
+- **Neutral validation** (`fae150f`, `1f0da30`). Accepted rewrites went 12,964 → 14,157 of 14,768.
+  - The validator had rejected "he's → they're" as an "other change" because it didn't split contractions.
+  - It now accepts titles that are part of names (Aunt Em, Mr. Fox), "miss" the verb, the little prince, and
+    3rd-person verb agreement (tries → try).
+  - Still rejected: 208 real misses and bad edits such as Mary → Mewi and Woodman → woodperson.
+- **Gender hole in generated names** (tp-dataset `cd3befe`).
+  - 11,573 of the 60k name sentences had he/she, or "my mother" for *mama mi*, where the toki pona says only
+    *ona*. I had wrongly assumed they were already neutral and left them out of the rewrite.
+  - `sentences.py` now also writes `en_neutral` (singular they, "my parent"). Every existing field is byte-identical.
+  - `--neutral` uses `en_neutral` for tok→en.
+- **Tatoeba alternate references** weren't in the rewrite list. Collected 1,074 more. Queued:
+  `runs/neutral_alts_queue.sh` waits for a free GPU.
+- **Measured in a scratch build:** gendered tok→en targets on unmarked sources go 16.3% → 2.9%, and in context
+  windows 36.1% → 4.6%. That was before the alternates and agreement fixes.
+- **Names** (`612c63e`).
+  - The Tatoeba swap put the English original of a *synthetic* name in tok→en targets (Kenowepa → "Genoveba") with
+    no glossary. That's the source of "Mawijo → Maurice". Every other name source copies the toki pona spelling.
+  - New flag `--name-copy` does the same for the swap: 7,612 targets. Gold-list people (Ringo Starr) stay English.
+  - Fixed: extra references got their neutral rewrite after the swap, so it never matched.
+  - Not data problems:
+    - *ma Nijon* is Japan; the v3b error predates the generated name data, which has Nigeria 72 times.
+    - "nimi mi li X" without *jan* is a valid form; the generator uses both.
+    - 6 of the 3,000 synthetic names are places (Albania, Jordan...). Left alone, since changing the list would shift
+      every build.
+- **Eval** (`a301a00`).
+  - `eval_trusted.py` reports the gender rate for output and reference, plus chrF++ against neutral references
+    (`cache/neutral_test`, 746 references queued for rewrite after the training alternates).
+  - `--rescore` recomputes everything from saved outputs, no GPU. For v4c@4000 it reproduces the old scores and
+    adds gender rates: Tatoeba 16.1% (ref 14.6%), literature sentences 44.3% (ref 43.3%), paragraphs 67.2% (ref 67.7%).
+  - `eval_v2.py` has a numbers suite: chrF++ plus number accuracy. The parsers score 100% on all references; vague
+    rows count as right only when the output has no number.
+  - The gender rate no longer counts names with titles or "miss" the verb.
+- **Checks:** a default build still equals v4e byte for byte. Scratch caches were deleted.
+
 ---
 
 ## Gates
 
 - **v5 cache and any v5 training:** NOT until the user's trusted-set review, the neutral spot-check, and every
   data fix are done.
-  - Planned command: `build_v2.py --out v5 --lit-passes 6 --parallel-rows 0 --ctx-single --v3c --clean --clean-lit --para --decontam --fit --neutral --bible-en-tok --numbers` (plus `--kemeka`?)
+  - Planned command: `build_v2.py --out v5 --lit-passes 6 --parallel-rows 0 --ctx-single --v3c --clean --clean-lit --para --decontam --junk --fit --name-copy --neutral --bible-en-tok --numbers` (plus `--kemeka`?)
 - **1.5B training:** after the user's review.
