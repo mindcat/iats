@@ -8,6 +8,7 @@ Flags a pair when:
   tok_in_en    the English side is mostly toki pona words
   en_in_tok    the toki pona side is mostly non-toki-pona lowercase words
   ratio        character length ratio outside [1/4, 4] (both sides >= 20 chars)
+  no_words     one side has no word of two letters or more (sound effects: "PA-", "SHH")
   conflict     the same tok text has >= 3 different English translations within one source (kept for info)
 
 Writes cache/junk_scan.jsonl (every flagged pair) and prints counts by source x flag, plus how many flagged pairs
@@ -65,11 +66,28 @@ def flags(tok, en):
         f.append("en_in_tok")
     if len(tok) >= 20 and len(en) >= 20 and not 0.25 <= len(tok) / len(en) <= 4:
         f.append("ratio")
+    if not re.search(r"[A-Za-z]{2,}", tok) or not re.search(r"[A-Za-z]{2,}", en):  # "PA-", "SHH", "!!"
+        f.append("no_words")
     return f
 
 
 # Flags that make a literature bead junk for training (build_v2 --junk). "conflict" is informational only.
-JUNK = {"script", "url", "list", "untranslated", "tok_in_en", "en_in_tok", "ratio"}
+JUNK = {"script", "url", "list", "untranslated", "tok_in_en", "en_in_tok", "ratio", "no_words"}
+BAND_LO, BAND_HI, BAND_MIN_SIM = 0.4, 2.5, 0.4
+
+
+def band(tok, en, sim):
+    """The 2.5-4x length band below the "ratio" flag (sampled 2026-12-31: ~1/3 fair condensations, ~40% misaligned
+    with low sim, the rest toki pona with extra content). Returns "junk", "en_tok_only" (English much longer but
+    aligned: a fair lossy condensation, which as tok->en would teach inventing the detail) or None."""
+    if len(tok) < 20 or len(en) < 20:
+        return None
+    q = len(tok) / len(en)
+    if BAND_LO < q < BAND_HI:
+        return None
+    if q >= BAND_HI or (sim is not None and sim < BAND_MIN_SIM):
+        return "junk"
+    return "en_tok_only"
 
 
 def pairs():

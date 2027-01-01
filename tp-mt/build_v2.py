@@ -268,9 +268,15 @@ def literature(rng):
         for line in open(path):
             r = json.loads(line)
             r["junk"] = pair_id(r) in junk
-            if JUNK and set(scan_junk.flags(r["tok"], r["en"])) & scan_junk.JUNK:
-                r["junk"] = True
-                JUNK_STATS[src, r.get("level", "sent")] += 1
+            if JUNK:
+                lvl = r.get("level", "sent")
+                bnd = scan_junk.band(r["tok"], r["en"], r.get("sim"))
+                if set(scan_junk.flags(r["tok"], r["en"])) & scan_junk.JUNK or bnd == "junk":
+                    r["junk"] = True
+                    JUNK_STATS[src, lvl, "junk"] += 1
+                elif bnd == "en_tok_only":
+                    r["en_tok_only"] = True  # para_train_windows skips tok->en for windows containing it
+                    JUNK_STATS[src, lvl, "en_tok_only"] += 1
             r["tok"], r["en"] = (re.sub(r"^#+\s*", "", r[k]) for k in ("tok", "en"))  # raacz markdown headings
             # a "para" row (one paragraph bead, possibly several paragraphs on either side) is followed by the
             # sentence beads inside it; sentence beads under the aligner's min_sim are simply absent
@@ -417,6 +423,7 @@ def para_units(key, rows, paras, stats):
                                    or any(r["sim"] < SHAKY_SIM or r["junk"] for r in g))
         if p is not None and shaky:
             cur.append({"tok": p["tok"], "en": p["en"], "sim": p["sim"], "junk": False, "para": True,
+                        "en_tok_only": p.get("en_tok_only", False),
                         "sents": [r for r in g if not r["junk"]]})
             stats["para_units"] += 1
             stats["sent_replaced"] += len(g)
@@ -440,7 +447,8 @@ def para_train_windows(train_works, paras, tables):
 
     def make(win, ctx, key):
         exs = []
-        bible = BIBLE_EN_TOK_ONLY and (key[0] == "bible" or key in BIBLE_WORKS)
+        bible = (BIBLE_EN_TOK_ONLY and (key[0] == "bible" or key in BIBLE_WORKS)) \
+            or any(u.get("en_tok_only") for u in win)  # --junk: lossy condensations train en->tok only
         for src, tgt in ((("tok", "en"),) if not bible else ()) + (("en", "tok"),):
             ocr = V3B and src == "tok" and rng.random() < UNPUNCT_P
             exs.append(window_example(src, tgt, win, ctx, glossary_for(win, ctx, tables[key], rng), ocr=ocr,

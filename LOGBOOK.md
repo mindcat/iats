@@ -199,6 +199,17 @@ Dates are commit or session dates.
     rows count as right only when the output has no number.
   - The gender rate no longer counts names with titles or "miss" the verb.
 - **Checks:** a default build still equals v4e byte for byte. Scratch caches were deleted.
+- **Junk, second pass** (same day, after the user asked whether all of it was gone; it wasn't):
+  - Sampled 30 beads in the 2.5–4x length band: about 1/3 fair condensations, about 40% misaligned (low alignment
+    sim), the rest with extra toki pona content.
+  - `--junk` now also:
+    - drops sound-effect beads with no real word on one side (PA-, SHH; mostly Pepper&Carrot)
+    - drops band beads whose sim is below 0.4 or whose toki pona side is much longer
+    - trains the rest of the band (English much longer but aligned) **en→tok only**, like the Bible text
+  - Totals: 1,232 junk beads (1,111 sentences, 119 paragraphs) and 231 beads en→tok only, with 0 of them as tok→en.
+  - Dev, test_lit and multiref are unchanged. test_names only gains the `en_neutral` field.
+  - **Not covered:** misalignments that look normal (only the judge table and the trusted review catch those),
+    junk in held-out test works, and ~10 odd parallel rows.
 
 ---
 
