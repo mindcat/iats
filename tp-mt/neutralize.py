@@ -56,7 +56,18 @@ def collect():
             for r in map(json.loads, open(os.path.join(LIT, f))):
                 if r.get("tok") and r.get("en"):
                     add(r["tok"], r["en"], "lit/" + r["source"])
-    # names/sentences.jsonl already uses singular they
+    # Tatoeba's other English translations of train-split sentences (build_v2 adds them as extra tok->en
+    # references under --v3); corpus/parallel.jsonl keeps only one of them
+    import build_v2
+    alts, norm_key = build_v2.tatoeba_alts()
+    split = {norm_key(r["tok"]): (r["split"], r["tok"]) for r in mt_data.load_jsonl("parallel.jsonl")
+             if r["source"] == "tatoeba"}
+    for k, ens in alts.items():
+        sp, tok = split.get(k, (None, None))
+        if sp == "train":
+            for e in ens:
+                add(tok, e, "tatoeba_alt")
+    # names/sentences.jsonl: no rewrite needed, sentences.py writes an en_neutral field (singular they)
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "todo.jsonl"), "w") as f:
         for t in todo:
@@ -265,9 +276,11 @@ def check(en, neutral):
         if op == "equal":
             continue
         old, new = a[i1:i2], b[j1:j2]
+        def agrees(w):  # plural verb form of a 3rd-singular word that was replaced: tries/try, likes/like, goes/go
+            return any(o in (w + "s", w + "es", w[:-1] + "ies") for o in old)
         if any(not GENDERED.fullmatch(w) and w not in NEUTRAL_WORDS and not w.endswith("s") for w in old) or \
                 any(w not in NEUTRAL_WORDS and not GENDERED.fullmatch(w) and w not in old
-                    and not any(w.startswith(o[:3]) for o in old) for w in new):
+                    and not any(w.startswith(o[:3]) for o in old) and not agrees(w) for w in new):
             why.append(f"other change: {' '.join(old)} -> {' '.join(new)}")
             break
     return why

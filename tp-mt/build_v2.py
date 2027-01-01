@@ -748,7 +748,9 @@ def names_v3c(rng):
             win = [{"tok": t, "en": e} for t, e in zip(r["tok"], r["en"])]
             out.append(window_example("en", "tok", win, [], glossary))
         else:
-            en = r["en"] if glossary else copy_names(r["en"], people)
+            # tok->en: with --neutral every ona is singular they (en_neutral, sentences.py), as in parallel()
+            src_en = r.get("en_neutral", r["en"]) if NEUTRAL else r["en"]
+            en = src_en if glossary else copy_names(src_en, people)
             win = [{"tok": t, "en": e} for t, e in zip(r["tok"], en)]
             out.append(window_example("tok", "en", win, [], glossary, ocr=len(win) > 1 and rng.random() < 0.15))
     print(f"  generated name examples {len(out)} (of {len(train)} train rows), test rows {min(V3C_TEST, len(test))}")
