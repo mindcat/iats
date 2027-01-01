@@ -77,6 +77,7 @@ PARA_MIN_SIM = 0.3
 FRONT_MATTER = re.compile(r"\bISBN\b|public domain|Project Gutenberg|\bAuthor of\b|copyright|all rights reserved", re.I)
 MAX_TOKENS = 1024    # train_mt --max-len: longer examples are silently dropped, so --para windows are fitted to it
 FIT_TOKENIZER = "Qwen/Qwen2.5-0.5B-Instruct"  # same vocabulary as the 1.5B
+NAME_COPY = False  # --name-copy: swapped Tatoeba names stay in their toki pona spelling in tok->en targets
 JUNK_STATS = Counter()
 JUNK = False  # --junk: literature beads flagged by scan_junk (other language, credits, lists, 4x length mismatch) are junk
 FIT = False  # --fit: no training example may exceed MAX_TOKENS (train_mt would silently drop it)
@@ -495,10 +496,12 @@ def synthetic_people(rng, synth):
     gold_people = [(en, tok) for en, head, tok in synth["gold"].get("jan", []) if head == "jan"]
 
     def person(full):
+        person.gold = False  # True when the name came from the trusted gold list (a fixed, learnable table)
         if rng.random() < 0.25 and gold_people:
             en, tok = rng.choice(gold_people)
             words_en, words_tok = en.split(), tok.split()
             if len(words_en) == len(words_tok):
+                person.gold = True
                 return en, tok, words_en[0], words_tok[0]
         g_en, g_tok = rng.choice(given)
         if not full:
@@ -538,14 +541,22 @@ def parallel(rng, person):
         # extra gold English references (v3), only for train-split Tatoeba sentences
         extra = [e for e in alts.get(norm_key(tok), []) if e != en] if alts and r["source"] == "tatoeba" \
             and split.get(norm_key(tok)) == "train" else []
+        # the same references as tok->en targets: neutral rewrite looked up by the original English (before the
+        # name swap, like neu), names copied under --name-copy
+        extra_t = [neutral_en(e) if NEUTRAL and not GENDER_MARK.search(tok) else e for e in extra]
         if r["source"].startswith("tatoeba"):
             for t, e in jan.items():
                 if re.search(rf"\bjan {t}\b", tok) and re.search(rf"\b{re.escape(e)}\b", en) and rng.random() < 0.9:
                     new_en, new_tok, _, _ = person(full=False)
                     tok = re.sub(rf"\bjan {t}\b", f"jan {new_tok}", tok)
                     en = re.sub(rf"\b{re.escape(e)}\b", new_en, en)
-                    neu = re.sub(rf"\b{re.escape(e)}\b", new_en, neu)
+                    # --name-copy: the tok->en target keeps a synthetic name as written in toki pona, as every other
+                    # name source does without a glossary (the model cannot know which English name it stands for)
+                    # gold-list people (Ringo Starr = jan Winko Sa) are a learnable table and stay English
+                    t_name = new_tok if NAME_COPY and not person.gold else new_en
+                    neu = re.sub(rf"\b{re.escape(e)}\b", t_name, neu)
                     extra = [re.sub(rf"\b{re.escape(e)}\b", new_en, x) for x in extra]  # same person in every reference
+                    extra_t = [re.sub(rf"\b{re.escape(e)}\b", t_name, x) for x in extra_t]
                     swapped += 1
         # filtering happens after the name swap so the random stream (and every other row) matches the uncleaned build
         if BIBLE_EN_TOK_ONLY and r["source"] == "chapters_biblical_text":
@@ -566,8 +577,8 @@ def parallel(rng, person):
                 e["prompt"] = SILVER_TAG + e["prompt"]
             tagged += 1
         out += pair
-        for x in extra:
-            out.append(plain("tok", "en", tok, neutral_en(x) if NEUTRAL and not GENDER_MARK.search(tok) else x))
+        for x, xt in zip(extra, extra_t):
+            out.append(plain("tok", "en", tok, xt))
             out.append(plain("en", "tok", x, tok))
             counts.update(re.findall(r"\b(?:Tom|Mary|John|Alice)\b", x))
             n_extra += 1
@@ -940,7 +951,7 @@ def write_sense_test():
 
 
 def main():
-    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, FIT, JUNK, NEUTRAL, BIBLE_EN_TOK_ONLY, NUMBERS, LIT_SOURCES
+    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, FIT, JUNK, NAME_COPY, NEUTRAL, BIBLE_EN_TOK_ONLY, NUMBERS, LIT_SOURCES
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--ft", action="store_true")
@@ -958,6 +969,7 @@ def main():
     ap.add_argument("--clean-lit", action="store_true", help="skip literature beads judged bad (training only)")
     ap.add_argument("--para", action="store_true", help="shaky paragraphs train whole; drop front matter (training only)")
     ap.add_argument("--decontam", action="store_true", help="drop training examples containing held-out text")
+    ap.add_argument("--name-copy", action="store_true", help="swapped Tatoeba names are copied, not anglicized, in tok->en")
     ap.add_argument("--junk", action="store_true", help="scan_junk flags make literature beads junk (training only)")
     ap.add_argument("--fit", action="store_true", help="split or drop training examples over MAX_TOKENS (training only)")
     ap.add_argument("--neutral", action="store_true", help="gender-neutral tok->en training targets (neutralize.py)")
@@ -970,6 +982,7 @@ def main():
     DECONTAM = args.decontam
     FIT = args.fit
     JUNK = args.junk
+    NAME_COPY = args.name_copy
     NEUTRAL = args.neutral
     BIBLE_EN_TOK_ONLY = args.bible_en_tok
     NUMBERS = args.numbers
