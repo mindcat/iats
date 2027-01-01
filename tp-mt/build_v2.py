@@ -27,6 +27,7 @@ import sys
 from collections import Counter, defaultdict
 
 import mt_data
+import scan_junk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIT = os.path.join(HERE, "..", "tp-dataset", "literature", "aligned")
@@ -76,6 +77,8 @@ PARA_MIN_SIM = 0.3
 FRONT_MATTER = re.compile(r"\bISBN\b|public domain|Project Gutenberg|\bAuthor of\b|copyright|all rights reserved", re.I)
 MAX_TOKENS = 1024    # train_mt --max-len: longer examples are silently dropped, so --para windows are fitted to it
 FIT_TOKENIZER = "Qwen/Qwen2.5-0.5B-Instruct"  # same vocabulary as the 1.5B
+JUNK_STATS = Counter()
+JUNK = False  # --junk: literature beads flagged by scan_junk (other language, credits, lists, 4x length mismatch) are junk
 FIT = False  # --fit: no training example may exceed MAX_TOKENS (train_mt would silently drop it)
 DECONTAM = False  # --decontam: drop training examples containing held-out text (trusted candidates, test_lit, dev)
 TRUSTED_CANDIDATES = os.path.join(HERE, "cache", "trusted", "candidates.jsonl")
@@ -264,6 +267,9 @@ def literature(rng):
         for line in open(path):
             r = json.loads(line)
             r["junk"] = pair_id(r) in junk
+            if JUNK and set(scan_junk.flags(r["tok"], r["en"])) & scan_junk.JUNK:
+                r["junk"] = True
+                JUNK_STATS[src, r.get("level", "sent")] += 1
             r["tok"], r["en"] = (re.sub(r"^#+\s*", "", r[k]) for k in ("tok", "en"))  # raacz markdown headings
             # a "para" row (one paragraph bead, possibly several paragraphs on either side) is followed by the
             # sentence beads inside it; sentence beads under the aligner's min_sim are simply absent
@@ -295,6 +301,8 @@ def literature(rng):
     missing = (TEST_WORKS | DEV_WORKS) - set(works)
     if missing:
         print("  held-out works not found:", missing)
+    if JUNK:
+        print(f"  junk (scan_junk) beads by source/level: {dict(JUNK_STATS)}")
 
     tables = {key: name_pairs([(r["tok"], r["en"]) for r in rows]) for key, rows in works.items()}
     examples = {"train": [], "dev": []}
@@ -397,7 +405,7 @@ def para_units(key, rows, paras, stats):
     for pid in sorted(groups, key=lambda p: groups[p][0]["bead"]):
         g = groups[pid]
         p = paras.get((key[0], key[1], pid)) if not isinstance(pid, tuple) else None
-        if p is not None and (p["sim"] < PARA_MIN_SIM or FRONT_MATTER.search(p["en"])):
+        if p is not None and (p["sim"] < PARA_MIN_SIM or FRONT_MATTER.search(p["en"]) or (JUNK and p["junk"])):
             stats["para_dropped"] += 1
             stats["sent_in_dropped"] += len(g)
             brk()
@@ -930,7 +938,7 @@ def write_sense_test():
 
 
 def main():
-    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, FIT, NEUTRAL, BIBLE_EN_TOK_ONLY, NUMBERS, LIT_SOURCES
+    global OUT, LIT_PASSES, PARALLEL_ROWS, CTX_SINGLE, CTX_MIN_SIM, V3, V3B, V3C, KEMEKA, CLEAN, CLEAN_LIT, PARA, DECONTAM, FIT, JUNK, NEUTRAL, BIBLE_EN_TOK_ONLY, NUMBERS, LIT_SOURCES
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--ft", action="store_true")
@@ -948,6 +956,7 @@ def main():
     ap.add_argument("--clean-lit", action="store_true", help="skip literature beads judged bad (training only)")
     ap.add_argument("--para", action="store_true", help="shaky paragraphs train whole; drop front matter (training only)")
     ap.add_argument("--decontam", action="store_true", help="drop training examples containing held-out text")
+    ap.add_argument("--junk", action="store_true", help="scan_junk flags make literature beads junk (training only)")
     ap.add_argument("--fit", action="store_true", help="split or drop training examples over MAX_TOKENS (training only)")
     ap.add_argument("--neutral", action="store_true", help="gender-neutral tok->en training targets (neutralize.py)")
     ap.add_argument("--bible-en-tok", action="store_true", help="biblical text trains en->tok only (needs --para)")
@@ -958,6 +967,7 @@ def main():
     PARA = args.para
     DECONTAM = args.decontam
     FIT = args.fit
+    JUNK = args.junk
     NEUTRAL = args.neutral
     BIBLE_EN_TOK_ONLY = args.bible_en_tok
     NUMBERS = args.numbers
